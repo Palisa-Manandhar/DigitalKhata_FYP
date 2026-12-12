@@ -1,0 +1,24 @@
+import 'package:material_ui/material_ui.dart';
+
+const navy = Color(0xFF1E2A44);
+const teal = Color(0xFF1F9E8A);
+const tealDark = Color(0xFF167A6B);
+const tealLight = Color(0xFF7FD1C1);
+const mint = Color(0xFFF4FAF8);
+const mintDeep = Color(0xFFE3F4EF);
+const orangeTile = Color(0xFFFDEBDD);
+const orangeText = Color(0xFFC2410C);
+const greenChip = Color(0xFFDCFCE7);
+const greenText = Color(0xFF15803D);
+const redChip = Color(0xFFFEE2E2);
+const redText = Color(0xFFB91C1C);
+const blueChip = Color(0xFFDBEAFE);
+const blueText = Color(0xFF1D4ED8);
+const slate = Color(0xFF475569);
+const lightGrey = Color(0xFFCBD5E1);
+const mutedGrey = Color(0xFF94A3B8);
+const skin = Color(0xFFF2C9A0);
+const hair = Color(0xFF2B2B2B);
+const white = Color(0xFFFFFFFF);
+const fog = Color(0xFFEDF3F7);
+const glow = Color(0xFF293956);
