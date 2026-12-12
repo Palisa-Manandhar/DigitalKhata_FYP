@@ -47,8 +47,20 @@ class _AppTextFieldState extends State<AppTextField> {
             : TextInputType.text,
         inputFormatters: widget.phone
             ? [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(10),
+                // Remove a pasted country code before applying the local limit.
+                TextInputFormatter.withFunction((oldValue, value) {
+                  final local = value.text.trimLeft().replaceFirst(
+                    RegExp(r'^\+977'),
+                    '',
+                  );
+                  final digits = local.replaceAll(RegExp(r'\D'), '');
+                  if (digits.length > 10) return oldValue;
+                  if (digits == value.text) return value;
+                  return TextEditingValue(
+                    text: digits,
+                    selection: TextSelection.collapsed(offset: digits.length),
+                  );
+                }),
               ]
             : null,
         autocorrect: !widget.secret,

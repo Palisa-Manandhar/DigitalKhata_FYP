@@ -36,7 +36,16 @@ class _RoleHomeState extends ConsumerState<RoleHome> {
         ],
       ),
     );
-    if (mounted && yes == true) await ref.read(authProvider.notifier).logout();
+    if (!mounted || yes != true) return;
+    try {
+      await ref.read(authProvider.notifier).logout();
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not log out. Please try again.')),
+        );
+      }
+    }
   }
 
   @override

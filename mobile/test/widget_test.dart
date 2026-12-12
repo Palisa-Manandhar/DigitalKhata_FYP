@@ -80,6 +80,9 @@ void main() {
       expect(find.text('Your shop'), findsNothing);
       await tap('Already have an account? Log in');
       expect(find.text('Welcome back'), findsOneWidget);
+      final phone = find.byType(TextFormField).first;
+      await tester.enterText(phone, '+977 9812345678');
+      expect(find.text('9812345678'), findsOneWidget);
     },
   );
 }

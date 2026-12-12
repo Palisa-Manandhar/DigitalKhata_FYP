@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:digital_khata/app.dart';
+import 'package:digital_khata/core/api/api_exception.dart';
 import 'package:digital_khata/core/theme/app_theme.dart';
 import 'package:digital_khata/core/storage/token_storage.dart';
 import 'package:digital_khata/core/router/app_router.dart';
@@ -37,7 +38,26 @@ class FakeRepo extends AuthRepository {
   }
 }
 
+class RejectedRepo extends FakeRepo {
+  RejectedRepo() : super(Role.customer);
+  @override
+  Future<User?> restore() async =>
+      throw const ApiException('Expired', status: 401);
+  @override
+  Future<void> logout() async => throw StateError('Storage unavailable');
+}
+
 void main() {
+  test(
+    'Rejected session leaves splash even if storage deletion fails',
+    () async {
+      final container = ProviderContainer.test(
+        overrides: [repositoryProvider.overrideWithValue(RejectedRepo())],
+      );
+      await container.read(authProvider.notifier).restore();
+      expect(container.read(authProvider).status, AuthStatus.loggedOut);
+    },
+  );
   for (final role in Role.values) {
     testWidgets('Restore, guard and logout ${role.name}', (tester) async {
       tester.view.physicalSize = const Size(360, 640);

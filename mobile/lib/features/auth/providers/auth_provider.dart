@@ -24,12 +24,21 @@ class AuthController extends Notifier<AuthState> {
   AuthRepository get repo => ref.read(repositoryProvider);
   @override
   AuthState build() => const AuthState(AuthStatus.unknown);
+
+  Future<void> _discardRejectedToken() async {
+    try {
+      await repo.logout();
+    } catch (_) {
+      // Stay signed out. Any remaining token is rechecked on next launch.
+    }
+  }
+
   Future<void> restore() async {
     User? user;
     try {
       user = await repo.restore();
     } on ApiException catch (e) {
-      if (e.rejected) await repo.logout();
+      if (e.rejected && ref.mounted) await _discardRejectedToken();
     } catch (_) {
       user = null;
     }
@@ -53,10 +62,19 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<bool> ping(Role role) async {
+    final session = state;
     try {
       return await repo.ping(role);
     } on ApiException catch (e) {
-      if (e.rejected && state.user?.role == role) await logout();
+      if (e.rejected &&
+          ref.mounted &&
+          identical(state, session) &&
+          session.user?.role == role) {
+        await _discardRejectedToken();
+        if (ref.mounted && identical(state, session)) {
+          state = const AuthState(AuthStatus.loggedOut);
+        }
+      }
       return false;
     }
   }
