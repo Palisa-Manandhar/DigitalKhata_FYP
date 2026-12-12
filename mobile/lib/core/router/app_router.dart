@@ -1,27 +1,67 @@
 import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/auth/models/user.dart';
+import '../../features/auth/providers/auth_provider.dart';
 import '../../features/landing/screens/splash_screen.dart';
 import '../../features/landing/screens/onboarding_screen.dart';
 import '../../features/landing/screens/welcome_screen.dart';
 import '../../features/auth/screens/login_screen.dart';
 import '../../features/auth/screens/register_screen.dart';
+import '../../features/shopkeeper/screens/shopkeeper_home_screen.dart';
+import '../../features/customer/screens/customer_home_screen.dart';
+import '../../features/admin/screens/admin_home_screen.dart';
 
-final appRouter = GoRouter(
-  initialLocation: '/splash',
-  routes: [
-    GoRoute(path: '/splash', builder: (context, state) => const SplashScreen()),
-    GoRoute(
-      path: '/onboarding',
-      builder: (context, state) => const OnboardingScreen(),
-    ),
-    GoRoute(
-      path: '/welcome',
-      builder: (context, state) => const WelcomeScreen(),
-    ),
-    GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
-    GoRoute(
-      path: '/register',
-      builder: (context, state) => const RegisterScreen(),
-    ),
-  ],
-);
+final routerProvider = Provider<GoRouter>((ref) {
+  final router = GoRouter(
+    initialLocation: '/splash',
+    redirect: (context, state) {
+      final path = state.uri.path;
+      if (path != '/splash' &&
+          ref.read(authProvider).status == AuthStatus.unknown) {
+        return '/splash';
+      }
+      final user = ref.read(authProvider).user;
+      if (user != null) return path == user.role.path ? null : user.role.path;
+      if (Role.values.any((r) => path == r.path)) return '/welcome';
+      return null;
+    },
+    routes: [
+      GoRoute(
+        path: '/splash',
+        builder: (context, state) => const SplashScreen(),
+      ),
+      GoRoute(
+        path: '/onboarding',
+        builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: '/welcome',
+        builder: (context, state) => const WelcomeScreen(),
+      ),
+      GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
+      GoRoute(
+        path: '/register',
+        builder: (context, state) => const RegisterScreen(),
+      ),
+      GoRoute(
+        path: '/shopkeeper',
+        builder: (context, state) => const ShopkeeperHomeScreen(),
+      ),
+      GoRoute(
+        path: '/customer',
+        builder: (context, state) => const CustomerHomeScreen(),
+      ),
+      GoRoute(
+        path: '/admin',
+        builder: (context, state) => const AdminHomeScreen(),
+      ),
+    ],
+  );
+  ref.listen(authProvider, (prev, next) {
+    if (prev?.status == AuthStatus.unknown) return;
+    router.go(next.user?.role.path ?? '/welcome');
+  });
+  ref.onDispose(router.dispose);
+  return router;
+});

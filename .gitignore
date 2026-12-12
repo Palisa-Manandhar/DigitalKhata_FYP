@@ -1,12 +1,76 @@
-# Dependencies, secrets and build output that must not be committed
-node_modules/
+# Local configuration and credentials. Commit only sanitized templates.
 .env
+.env.*
+!.env.example
+!.env.*.example
+!.env.template
+.npmrc.local
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+key.properties
+service-account*.json
+*-firebase-adminsdk-*.json
+
+# Node.js, TypeScript and Prisma
+node_modules/
+.npm/
+.cache/
+*.tsbuildinfo
+/backend/src/generated/prisma/
 dist/
+*.pid
+*.pid.lock
+*.log
+
+# PostgreSQL backups. Keep Prisma migration SQL in Git.
+*.dump
+*.backup
+*.sql.gz
+/backups/
+/backend/backups/
+/backend/dumps/
+/backend/pgdata/
+
+# Tests and reports
 coverage/
+.nyc_output/
+test-results/
+
+# Flutter, Android and local emulator data
 build/
 .dart_tool/
+.pub-cache/
+.pub/
 .flutter-plugins
 .flutter-plugins-dependencies
-*.iml
-.idea/
+.gradle/
+.kotlin/
+.cxx/
+.externalNativeBuild/
+local.properties
 .android-emulator/
+*.avd/
+*.apk
+*.aab
+*.apks
+*.ipa
+
+# Local editor and operating system files
+*.iml
+*.ipr
+*.iws
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/tasks.json
+.history/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+Desktop.ini

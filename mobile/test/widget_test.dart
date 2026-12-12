@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:digital_khata/core/theme/app_theme.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -15,10 +17,15 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       SharedPreferences.setMockInitialValues({});
+      FlutterSecureStorage.setMockInitialValues({});
       await tester.runAsync(() async {
         await GoogleFonts.pendingFonts([appTheme.textTheme]);
       });
-      await tester.pumpWidget(const DigitalKhata());
+      await tester.pumpWidget(const ProviderScope(child: DigitalKhata()));
+      final appRouter = ProviderScope.containerOf(
+        tester.element(find.byType(DigitalKhata)),
+      ).read(routerProvider);
+      await tester.pumpAndSettle();
       await tester.pump(const Duration(seconds: 2));
       await tester.pumpAndSettle();
       Future<void> tap(String label) async {
@@ -40,7 +47,12 @@ void main() {
       expect(find.text('Namaste!'), findsOneWidget);
       for (final action in ['Log in', 'Create account']) {
         await tap(action);
-        expect(find.text('Coming in the next step'), findsOneWidget);
+        expect(
+          find.text(
+            action == 'Log in' ? 'Welcome back' : 'Create your account',
+          ),
+          findsOneWidget,
+        );
         await tester.pageBack();
         await tester.pumpAndSettle();
       }
@@ -59,6 +71,15 @@ void main() {
       await tap('Next');
       await tap('Skip');
       expect(find.text('Namaste!'), findsOneWidget);
+      await tap('Create account');
+      await tap('I own a shop');
+      expect(find.text('Your shop'), findsOneWidget);
+      await tap('Create account');
+      expect(find.text('Please check the highlighted fields'), findsOneWidget);
+      await tap('I am a customer');
+      expect(find.text('Your shop'), findsNothing);
+      await tap('Already have an account? Log in');
+      expect(find.text('Welcome back'), findsOneWidget);
     },
   );
 }

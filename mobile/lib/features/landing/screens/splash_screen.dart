@@ -1,4 +1,6 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../auth/providers/auth_provider.dart';
 import 'package:digital_khata/core/theme/app_colors.dart';
 import 'package:go_router/go_router.dart';
 
@@ -21,7 +23,12 @@ class _SplashScreenState extends State<SplashScreen> {
   Future<void> _open() async {
     await Future<void>.delayed(const Duration(milliseconds: 1500));
     final seen = await AppPreferences.seen;
-    // TODO: when login exists, logged-in users go to their home here
+    if (!mounted) return;
+    final container = ProviderScope.containerOf(context, listen: false);
+    if (container.read(authProvider).status == AuthStatus.unknown) {
+      await container.read(authProvider.notifier).restore();
+    }
+    // The router sends restored users directly to their own home.
     if (mounted) context.go(seen ? '/welcome' : '/onboarding');
   }
 

@@ -1,1 +1,63 @@
-// Holds login state (logged in user, loading, errors) for the screens
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/api/api_exception.dart';
+import '../../../core/storage/token_storage.dart';
+import '../data/auth_repository.dart';
+import '../models/user.dart';
+
+enum AuthStatus { unknown, loggedOut, loggedIn }
+
+class AuthState {
+  const AuthState(this.status, [this.user]);
+  final AuthStatus status;
+  final User? user;
+}
+
+final repositoryProvider = Provider(
+  (ref) => AuthRepository(const TokenStorage()),
+);
+final authProvider = NotifierProvider<AuthController, AuthState>(
+  AuthController.new,
+);
+
+class AuthController extends Notifier<AuthState> {
+  AuthRepository get repo => ref.read(repositoryProvider);
+  @override
+  AuthState build() => const AuthState(AuthStatus.unknown);
+  Future<void> restore() async {
+    User? user;
+    try {
+      user = await repo.restore();
+    } on ApiException catch (e) {
+      if (e.rejected) await repo.logout();
+    } catch (_) {
+      user = null;
+    }
+    if (ref.mounted) {
+      state = user == null
+          ? const AuthState(AuthStatus.loggedOut)
+          : AuthState(AuthStatus.loggedIn, user);
+    }
+  }
+
+  Future<void> _submit(String action, Map<String, String> data) async {
+    final user = await repo.authenticate(action, data);
+    state = AuthState(AuthStatus.loggedIn, user);
+  }
+
+  Future<void> login(Map<String, String> data) => _submit('login', data);
+  Future<void> register(Map<String, String> data) => _submit('register', data);
+  Future<void> logout() async {
+    await repo.logout();
+    state = const AuthState(AuthStatus.loggedOut);
+  }
+
+  Future<bool> ping(Role role) async {
+    try {
+      return await repo.ping(role);
+    } on ApiException catch (e) {
+      if (e.rejected && state.user?.role == role) await logout();
+      return false;
+    }
+  }
+}

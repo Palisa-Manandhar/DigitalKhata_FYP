@@ -1,0 +1,17 @@
+import express from "express";
+import cors from "cors";
+import { routes } from "./routes/auth.routes.js";
+import { handleError } from "./middleware/error.middleware.js";
+export const app = express();
+app.disable("x-powered-by");
+app.use(cors(), express.json({ limit: "16kb" }));
+app.get("/api/health", (req, res) => {
+  res.json({ status: "ok" });
+});
+app.use("/api", routes);
+app.use((req, res) => {
+  res
+    .status(404)
+    .json({ error: { code: "NOT_FOUND", message: "Route not found" } });
+});
+app.use(handleError);
