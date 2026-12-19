@@ -18,19 +18,21 @@ class ApiClient {
   );
   Future<Map<String, dynamic>> request(
     String path, {
-    Map<String, String>? body,
+    Map<String, dynamic>? body,
+    String? method,
   }) async {
     try {
       final token = await storage.read();
-      final response = await _dio.request<Map<String, dynamic>>(
+      final response = await _dio.request<dynamic>(
         path,
         data: body,
         options: Options(
-          method: body == null ? 'GET' : 'POST',
+          method: method ?? (body == null ? 'GET' : 'POST'),
           headers: {if (token != null) 'Authorization': 'Bearer $token'},
         ),
       );
-      return response.data!;
+      if (response.statusCode == 204) return {};
+      return response.data as Map<String, dynamic>;
     } on DioException catch (e) {
       final data = e.response?.data;
       final error = data is Map ? data['error'] : null;

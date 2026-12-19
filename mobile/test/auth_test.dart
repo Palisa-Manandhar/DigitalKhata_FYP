@@ -24,7 +24,11 @@ class FakeRepo extends AuthRepository {
     'id': '1',
     'phone': '9812345678',
     'status': 'ACTIVE',
-    'store': {'name': 'Test Store', 'address': 'Kathmandu'},
+    'store': {
+      'name': 'Test Store',
+      'address': 'Kathmandu',
+      'profileCompleted': true,
+    },
   });
   @override
   Future<bool> ping(Role role) async {

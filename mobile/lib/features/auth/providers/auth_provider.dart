@@ -24,6 +24,12 @@ class AuthController extends Notifier<AuthState> {
   AuthRepository get repo => ref.read(repositoryProvider);
   @override
   AuthState build() => const AuthState(AuthStatus.unknown);
+  void updateStore(Map<String, dynamic> store) {
+    final user = state.user;
+    if (user?.role == Role.owner) {
+      state = AuthState(AuthStatus.loggedIn, user!.withStore(store));
+    }
+  }
 
   Future<void> _discardRejectedToken() async {
     try {

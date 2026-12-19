@@ -1,0 +1,103 @@
+const districts = [
+  "Achham",
+  "Arghakhanchi",
+  "Baglung",
+  "Baitadi",
+  "Bajhang",
+  "Bajura",
+  "Banke",
+  "Bara",
+  "Bardiya",
+  "Bhaktapur",
+  "Bhojpur",
+  "Chitwan",
+  "Dadeldhura",
+  "Dailekh",
+  "Dang",
+  "Darchula",
+  "Dhading",
+  "Dhankuta",
+  "Dhanusha",
+  "Dolakha",
+  "Dolpa",
+  "Doti",
+  "Gorkha",
+  "Gulmi",
+  "Humla",
+  "Ilam",
+  "Jajarkot",
+  "Jhapa",
+  "Jumla",
+  "Kailali",
+  "Kalikot",
+  "Kanchanpur",
+  "Kapilvastu",
+  "Kaski",
+  "Kathmandu",
+  "Kavrepalanchok",
+  "Khotang",
+  "Lalitpur",
+  "Lamjung",
+  "Mahottari",
+  "Makwanpur",
+  "Manang",
+  "Morang",
+  "Mugu",
+  "Mustang",
+  "Myagdi",
+  "Nawalparasi East",
+  "Nawalparasi West",
+  "Nuwakot",
+  "Okhaldhunga",
+  "Palpa",
+  "Panchthar",
+  "Parbat",
+  "Parsa",
+  "Pyuthan",
+  "Ramechhap",
+  "Rasuwa",
+  "Rautahat",
+  "Rolpa",
+  "Rukum East",
+  "Rukum West",
+  "Rupandehi",
+  "Salyan",
+  "Sankhuwasabha",
+  "Saptari",
+  "Sarlahi",
+  "Sindhuli",
+  "Sindhupalchok",
+  "Siraha",
+  "Solukhumbu",
+  "Sunsari",
+  "Surkhet",
+  "Syangja",
+  "Tanahun",
+  "Taplejung",
+  "Terhathum",
+  "Udayapur",
+];
+const shopTypes = {
+  'KIRANA': 'Kirana',
+  'GENERAL_STORE': 'General store',
+  'GROCERY': 'Grocery',
+  'STATIONERY': 'Stationery',
+  'COSMETICS': 'Cosmetics',
+  'HARDWARE': 'Hardware',
+  'OTHER': 'Other',
+};
+
+class ShopProfile {
+  ShopProfile.fromJson(Map<String, dynamic> json)
+    : values = Map.unmodifiable(json);
+  final Map<String, dynamic> values;
+  String field(String key) => values[key]?.toString() ?? '';
+  String get name => field('name');
+  String get type => shopTypes[field('shopType')] ?? 'Kirana';
+  String get address => field('address');
+  String get hours {
+    final start = field('openingTime'), end = field('closingTime');
+    if (start.isEmpty) return end.isEmpty ? '' : 'Closes at $end';
+    return end.isEmpty ? 'Opens at $start' : '$start – $end';
+  }
+}
