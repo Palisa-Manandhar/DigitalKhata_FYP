@@ -14,6 +14,10 @@ import '../../features/shopkeeper/screens/placeholder_tab_screen.dart';
 import '../../features/shopkeeper/screens/more_screen.dart';
 import '../../features/customer/screens/customer_home_screen.dart';
 import '../../features/admin/screens/admin_home_screen.dart';
+import '../../features/shop/screens/shop_setup_screen.dart';
+import '../../features/shop/screens/shop_profile_screen.dart';
+import '../../features/shop/screens/edit_shop_profile_screen.dart';
+import '../../features/categories/screens/categories_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
@@ -25,6 +29,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         return '/splash';
       }
       final user = ref.read(authProvider).user;
+      if (user?.role == Role.owner && !user!.profileCompleted) {
+        return path == '/shop/setup' ? null : '/shop/setup';
+      }
+      if (path == '/shop/setup') return user?.role.path ?? '/welcome';
+      if (path.startsWith('/shop/')) {
+        return user?.role == Role.owner ? null : user?.role.path ?? '/welcome';
+      }
       if (path == '/shopkeeper' || path.startsWith('/shopkeeper/')) {
         return user?.role == Role.owner ? null : user?.role.path ?? '/welcome';
       }
@@ -33,6 +44,22 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
+      GoRoute(
+        path: '/shop/setup',
+        builder: (context, state) => const ShopSetupScreen(),
+      ),
+      GoRoute(
+        path: '/shop/profile',
+        builder: (context, state) => const ShopProfileScreen(),
+      ),
+      GoRoute(
+        path: '/shop/edit',
+        builder: (context, state) => const EditShopProfileScreen(),
+      ),
+      GoRoute(
+        path: '/shop/categories',
+        builder: (context, state) => const CategoriesScreen(),
+      ),
       GoRoute(
         path: '/splash',
         builder: (context, state) => const SplashScreen(),
