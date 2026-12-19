@@ -1,3 +1,5 @@
+import '../../features/products/screens/stock_screen.dart';
+
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -93,7 +95,9 @@ final routerProvider = Provider<GoRouter>((ref) {
               routes: [
                 GoRoute(
                   path: '/shopkeeper/${name.toLowerCase()}',
-                  builder: (context, state) => PlaceholderTabScreen(name),
+                  builder: (context, state) => name == 'Stock'
+                      ? const StockScreen()
+                      : PlaceholderTabScreen(name),
                 ),
               ],
             ),

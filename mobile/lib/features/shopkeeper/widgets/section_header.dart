@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:digital_khata/core/theme/app_colors.dart';
 
@@ -44,7 +45,9 @@ class SectionHeader extends StatelessWidget {
           ),
         ),
         TextButton(
-          onPressed: () => notifyShop(context),
+          onPressed: () => link == 'Stock'
+              ? context.go('/shopkeeper/stock')
+              : notifyShop(context),
           style: TextButton.styleFrom(
             foregroundColor: teal,
             padding: const EdgeInsets.symmetric(horizontal: 6),

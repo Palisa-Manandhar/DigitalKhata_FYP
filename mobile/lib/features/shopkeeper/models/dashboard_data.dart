@@ -44,7 +44,8 @@ class RestockItem {
     this.order,
   );
   final String name, unit;
-  final int remaining, daysLeft, order;
+  final num remaining, order;
+  final int? daysLeft;
 }
 
 class DaySales {

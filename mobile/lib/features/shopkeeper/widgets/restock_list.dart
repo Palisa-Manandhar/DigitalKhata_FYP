@@ -1,3 +1,5 @@
+import '../../products/models/product.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:digital_khata/core/theme/app_colors.dart';
 
@@ -30,7 +32,7 @@ class RestockList extends StatelessWidget {
         Text(
           empty
               ? 'None left'
-              : '${item.remaining} ${item.unit} left · lasts about ${item.daysLeft} days',
+              : '${quantityText(item.remaining)} ${item.unit} left',
           style: TextStyle(color: empty ? lateRed : muted, fontSize: 12),
         ),
         const SizedBox(height: 1),
@@ -58,7 +60,7 @@ class RestockList extends StatelessWidget {
           minimumSize: const Size(0, 36),
         ),
         child: Text(
-          'Order ${item.order}',
+          'Order ${quantityText(item.order)}',
           style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
         ),
       ),

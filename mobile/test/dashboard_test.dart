@@ -1,3 +1,5 @@
+import 'fake_products.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -46,6 +48,8 @@ Future<void> openShop(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        fakeStock,
+        emptyCategories,
         repositoryProvider.overrideWithValue(FakeRepo(Role.owner)),
         if (stub != null) dashboardRepositoryProvider.overrideWithValue(stub),
       ],
@@ -177,6 +181,8 @@ void main() {
       await tester.pumpAndSettle();
       if (tab == 'More') {
         expect(find.text('Log out'), findsOneWidget);
+      } else if (tab == 'Stock') {
+        expect(find.text('Add product'), findsOneWidget);
       } else if (tab != 'Home') {
         expect(find.text('Coming soon'), findsOneWidget);
       }

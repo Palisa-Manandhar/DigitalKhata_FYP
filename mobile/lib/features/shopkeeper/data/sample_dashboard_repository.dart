@@ -1,29 +1,46 @@
+import '../../products/data/product_repository.dart';
+import '../../products/models/product.dart';
 // SAMPLE DATA - replace with API in later phases
 import '../models/dashboard_data.dart';
 import 'dashboard_repository.dart';
 
 class SampleDashboardRepository implements DashboardRepository {
-  const SampleDashboardRepository();
+  const SampleDashboardRepository(this.repo);
+  final ProductRepository repo;
   @override
   Future<DashboardData> load() async {
-    await Future<void>.delayed(const Duration(milliseconds: 400));
-    return const DashboardData(
+    final pages = await Future.wait([
+      for (final status in ['LOW', 'OUT'])
+        repo.list(
+          ProductFilter(stock: status, sort: 'STOCK_LOW_FIRST'),
+          size: 3,
+        ),
+    ]);
+    final rows = pages.expand((page) => page.items).toList()
+      ..sort((a, b) => a.stock.compareTo(b.stock));
+    return DashboardData(
       today: 2450000,
       yesterday: 2190000,
       bills: 34,
       owed: 14280000,
       late: 1820000,
       lateCustomers: 3,
-      lowStock: 8,
+      lowStock: pages.first.total + pages.last.total,
       collect: [
         CollectItem('Bikash Shrestha', 14, 1245000),
         CollectItem('Nabin Adhikari', 21, 460000, previouslyLate: true),
         CollectItem('Pasang Sherpa', 7, 820000),
       ],
+      // Temporary reorder rule until purchase and sales data are available.
       restock: [
-        RestockItem('Amul Butter 500g', 0, 'pcs', 0, 12),
-        RestockItem('Taichin Basmati 25kg', 4, 'sacks', 2, 10),
-        RestockItem('Dhara Mustard Oil 1L', 6, 'bottles', 3, 15),
+        for (final p in rows.take(3))
+          RestockItem(
+            p.name,
+            p.stock,
+            p.unitFor(p.stock),
+            null,
+            2 * p.level - p.stock,
+          ),
       ],
       week: [
         DaySales('Sun', 1920000),
