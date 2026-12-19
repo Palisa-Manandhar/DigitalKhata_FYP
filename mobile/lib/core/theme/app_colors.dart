@@ -22,3 +22,14 @@ const hair = Color(0xFF2B2B2B);
 const white = Color(0xFFFFFFFF);
 const fog = Color(0xFFEDF3F7);
 const glow = Color(0xFF293956);
+
+const divider = Color(0xFFE3EAE7);
+const buttonEdge = Color(0xFF17806F);
+const muted = Color(0xFF5E6B7E);
+const light = Color(0xFF8C98A8);
+const lateRed = Color(0xFFB42318);
+const lowAmber = Color(0xFFA15C07);
+const paper = Color(0xFFFFFDF8);
+const paperEdge = Color(0xFFEFE6D2);
+const barPale = Color(0xFFC7E9E2);
+const lavender = Color(0xFFECE8F4);

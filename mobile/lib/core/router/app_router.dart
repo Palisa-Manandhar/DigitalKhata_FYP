@@ -9,6 +9,9 @@ import '../../features/landing/screens/welcome_screen.dart';
 import '../../features/auth/screens/login_screen.dart';
 import '../../features/auth/screens/register_screen.dart';
 import '../../features/shopkeeper/screens/shopkeeper_home_screen.dart';
+import '../../features/shopkeeper/screens/shopkeeper_shell.dart';
+import '../../features/shopkeeper/screens/placeholder_tab_screen.dart';
+import '../../features/shopkeeper/screens/more_screen.dart';
 import '../../features/customer/screens/customer_home_screen.dart';
 import '../../features/admin/screens/admin_home_screen.dart';
 
@@ -22,6 +25,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         return '/splash';
       }
       final user = ref.read(authProvider).user;
+      if (path == '/shopkeeper' || path.startsWith('/shopkeeper/')) {
+        return user?.role == Role.owner ? null : user?.role.path ?? '/welcome';
+      }
       if (user != null) return path == user.role.path ? null : user.role.path;
       if (Role.values.any((r) => path == r.path)) return '/welcome';
       return null;
@@ -44,9 +50,35 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/register',
         builder: (context, state) => const RegisterScreen(),
       ),
-      GoRoute(
-        path: '/shopkeeper',
-        builder: (context, state) => const ShopkeeperHomeScreen(),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, shell) => ShopkeeperShell(shell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/shopkeeper',
+                builder: (context, state) => const ShopkeeperHomeScreen(),
+              ),
+            ],
+          ),
+          for (final name in ['Sales', 'Stock', 'Udhaar'])
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: '/shopkeeper/${name.toLowerCase()}',
+                  builder: (context, state) => PlaceholderTabScreen(name),
+                ),
+              ],
+            ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/shopkeeper/more',
+                builder: (context, state) => const MoreScreen(),
+              ),
+            ],
+          ),
+        ],
       ),
       GoRoute(
         path: '/customer',
