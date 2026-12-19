@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../auth/providers/auth_provider.dart';
+
 import 'package:digital_khata/core/theme/app_colors.dart';
 import 'package:go_router/go_router.dart';
 
@@ -17,7 +19,10 @@ class _SplashScreenState extends State<SplashScreen> {
   @override
   void initState() {
     super.initState();
-    _open();
+    // Count the full splash duration from the first rendered Flutter frame.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _open();
+    });
   }
 
   Future<void> _open() async {

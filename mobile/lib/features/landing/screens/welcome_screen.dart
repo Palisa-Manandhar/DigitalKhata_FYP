@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:material_ui/material_ui.dart';
 import 'package:digital_khata/core/theme/app_colors.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../core/widgets/app_logo.dart';
+import '../../../core/storage/app_preferences.dart';
 import '../../../core/widgets/app_button.dart';
 import '../widgets/illustrations/shopkeeper_illustration.dart';
 import '../widgets/app_preview_card.dart';
@@ -92,6 +94,19 @@ class WelcomeScreen extends StatelessWidget {
                           style: TextStyle(fontSize: 12, color: mutedGrey),
                         ),
                       ),
+                      if (kDebugMode)
+                        Center(
+                          child: TextButton(
+                            onPressed: () async {
+                              await AppPreferences.resetOnboarding();
+                              if (context.mounted) context.go('/onboarding');
+                            },
+                            child: const Text(
+                              'Show intro again',
+                              style: TextStyle(fontSize: 12, color: tealDark),
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
