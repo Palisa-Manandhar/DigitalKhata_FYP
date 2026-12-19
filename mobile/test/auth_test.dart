@@ -82,11 +82,22 @@ void main() {
       final router = ProviderScope.containerOf(
         tester.element(find.byType(DigitalKhata)),
       ).read(routerProvider);
-      expect(find.text('Server check: OK'), findsOneWidget);
-      expect(repo.pings, 1);
+      if (role == Role.owner) {
+        expect(find.text('Sold today'), findsOneWidget);
+      }
       router.go(role == Role.admin ? '/customer' : '/admin');
       await tester.pumpAndSettle();
       expect(router.state.uri.path, role.path);
+      if (role == Role.owner) {
+        await tester.tap(find.text('More'));
+        await tester.pumpAndSettle();
+      } else {
+        router.go('/shopkeeper/stock');
+        await tester.pumpAndSettle();
+        expect(router.state.uri.path, role.path);
+      }
+      expect(find.text('Server check: OK'), findsOneWidget);
+      expect(repo.pings, 1);
       await tester.ensureVisible(find.text('Log out'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Log out'));
