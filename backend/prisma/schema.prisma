@@ -31,15 +31,65 @@ model User {
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
   store        Store?
+  audits       AuditLog[]
 }
 
 model Store {
-  id        String   @id @default(uuid()) @db.Uuid
-  ownerId   String   @unique @db.Uuid
-  owner     User     @relation(fields: [ownerId], references: [id])
-  name      String
-  address   String
-  phone     String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id               String     @id @default(uuid()) @db.Uuid
+  ownerId          String     @unique @db.Uuid
+  owner            User       @relation(fields: [ownerId], references: [id])
+  name             String
+  address          String
+  phone            String?
+  shopType         ShopType   @default(KIRANA)
+  email            String?
+  district         String?
+  municipality     String?
+  wardNo           Int?
+  streetAddress    String?
+  panNumber        String?
+  openingTime      String?
+  closingTime      String?
+  profileCompleted Boolean    @default(false)
+  categories       Category[]
+  audits           AuditLog[]
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+}
+
+enum ShopType {
+  KIRANA
+  GENERAL_STORE
+  GROCERY
+  STATIONERY
+  COSMETICS
+  HARDWARE
+  OTHER
+}
+
+model Category {
+  id             String   @id @default(uuid()) @db.Uuid
+  storeId        String   @db.Uuid
+  store          Store    @relation(fields: [storeId], references: [id])
+  name           String
+  normalizedName String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([storeId, normalizedName])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String   @db.Uuid
+  actor      User     @relation(fields: [actorId], references: [id])
+  storeId    String?  @db.Uuid
+  store      Store?   @relation(fields: [storeId], references: [id])
+  action     String
+  entityType String
+  entityId   String   @db.Uuid
+  details    Json
+  createdAt  DateTime @default(now())
+
+  @@index([storeId, createdAt])
 }
