@@ -6,4 +6,6 @@ abstract final class AppPreferences {
       (await SharedPreferences.getInstance()).getBool(_key) ?? false;
   static Future<bool> complete() async =>
       (await SharedPreferences.getInstance()).setBool(_key, true);
+  static Future<bool> resetOnboarding() async =>
+      (await SharedPreferences.getInstance()).remove(_key);
 }

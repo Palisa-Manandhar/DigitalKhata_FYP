@@ -59,7 +59,9 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
   ref.listen(authProvider, (prev, next) {
-    if (prev?.status == AuthStatus.unknown) return;
+    if (prev?.status == AuthStatus.unknown || prev?.status == next.status) {
+      return;
+    }
     router.go(next.user?.role.path ?? '/welcome');
   });
   ref.onDispose(router.dispose);
