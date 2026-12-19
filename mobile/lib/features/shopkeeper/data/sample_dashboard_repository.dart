@@ -1,4 +1,4 @@
-import '../../products/data/product_repository.dart';
+import '../../inventory/data/inventory_repository.dart';
 import '../../products/models/product.dart';
 // SAMPLE DATA - replace with API in later phases
 import '../models/dashboard_data.dart';
@@ -6,17 +6,10 @@ import 'dashboard_repository.dart';
 
 class SampleDashboardRepository implements DashboardRepository {
   const SampleDashboardRepository(this.repo);
-  final ProductRepository repo;
+  final InventoryRepository repo;
   @override
   Future<DashboardData> load() async {
-    final pages = await Future.wait([
-      for (final status in ['LOW', 'OUT'])
-        repo.list(
-          ProductFilter(stock: status, sort: 'STOCK_LOW_FIRST'),
-          size: 3,
-        ),
-    ]);
-    final rows = pages.expand((page) => page.items).toList()
+    final rows = (await repo.low()).expand((group) => group.items).toList()
       ..sort((a, b) => a.stock.compareTo(b.stock));
     return DashboardData(
       today: 2450000,
@@ -25,21 +18,21 @@ class SampleDashboardRepository implements DashboardRepository {
       owed: 14280000,
       late: 1820000,
       lateCustomers: 3,
-      lowStock: pages.first.total + pages.last.total,
+      lowStock: rows.length,
       collect: [
         CollectItem('Bikash Shrestha', 14, 1245000),
         CollectItem('Nabin Adhikari', 21, 460000, previouslyLate: true),
         CollectItem('Pasang Sherpa', 7, 820000),
       ],
-      // Temporary reorder rule until purchase and sales data are available.
       restock: [
         for (final p in rows.take(3))
           RestockItem(
             p.name,
             p.stock,
-            p.unitFor(p.stock),
-            null,
-            2 * p.level - p.stock,
+            unitLabel(p.unit, p.stock),
+            p.id,
+            p.suggested,
+            p.days != null,
           ),
       ],
       week: [

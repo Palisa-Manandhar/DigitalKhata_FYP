@@ -63,6 +63,7 @@ Future<void> start(
     ProviderScope(
       overrides: [
         fakeStock,
+        fakeInventory,
         repositoryProvider.overrideWithValue(
           setup ? Owner() : FakeRepo(Role.owner),
         ),

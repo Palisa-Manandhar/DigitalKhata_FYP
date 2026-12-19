@@ -78,7 +78,11 @@ void main() {
       final repo = FakeRepo(role);
       await tester.pumpWidget(
         ProviderScope(
-          overrides: [fakeStock, repositoryProvider.overrideWithValue(repo)],
+          overrides: [
+            fakeStock,
+            fakeInventory,
+            repositoryProvider.overrideWithValue(repo),
+          ],
           child: const DigitalKhata(),
         ),
       );

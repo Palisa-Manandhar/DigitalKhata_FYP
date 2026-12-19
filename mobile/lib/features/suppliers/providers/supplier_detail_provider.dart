@@ -1,3 +1,6 @@
+import '../../inventory/providers/inventory_provider.dart';
+import '../../shopkeeper/providers/dashboard_provider.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../products/providers/product_detail_provider.dart';
@@ -19,4 +22,7 @@ void refreshSuppliers(WidgetRef ref, {bool deleted = false}) {
   if (!deleted) ref.invalidate(supplierDetailProvider);
   ref.invalidate(productSuppliersProvider);
   ref.invalidate(productDetailProvider);
+  ref.invalidate(inventoryProvider);
+  ref.invalidate(lowStockProvider);
+  ref.invalidate(dashboardProvider);
 }

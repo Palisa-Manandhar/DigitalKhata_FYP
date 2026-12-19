@@ -13,6 +13,7 @@ import 'fake_products.dart';
 Widget app(Widget child, {FakeProducts? repo}) => ProviderScope(
   overrides: [
     emptyCategories,
+    fakeInventory,
     productsProvider.overrideWithValue(repo ?? FakeProducts()),
   ],
   child: MaterialApp(home: Scaffold(body: child)),

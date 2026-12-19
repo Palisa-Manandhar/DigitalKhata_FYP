@@ -1,3 +1,6 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../inventory/screens/low_stock_screen.dart';
 import '../../products/models/product.dart';
 
 import 'package:material_ui/material_ui.dart';
@@ -6,14 +9,14 @@ import 'package:digital_khata/core/theme/app_colors.dart';
 import '../models/dashboard_data.dart';
 import 'section_header.dart';
 
-class RestockList extends StatelessWidget {
+class RestockList extends ConsumerWidget {
   const RestockList(this.items, {super.key});
   final List<RestockItem> items;
   @override
-  Widget build(BuildContext context) => FlatRows([
-    for (final item in items) _row(context, item),
+  Widget build(BuildContext context, WidgetRef ref) => FlatRows([
+    for (final item in items) _row(context, ref, item),
   ], 'Stock looks fine.');
-  Widget _row(BuildContext context, RestockItem item) {
+  Widget _row(BuildContext context, WidgetRef ref, RestockItem item) {
     final empty = item.remaining == 0;
     final detail = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -52,7 +55,11 @@ class RestockList extends StatelessWidget {
     final button = Semantics(
       label: item.name,
       child: OutlinedButton(
-        onPressed: () => notifyShop(context),
+        onPressed: !item.hasSupplier
+            ? () => choosePreferred(context, ref, item.productId)
+            : item.order <= 0
+            ? null
+            : () => makeDrafts(context, ref, [item.productId]),
         style: OutlinedButton.styleFrom(
           foregroundColor: teal,
           side: const BorderSide(color: tealLight),
@@ -60,7 +67,11 @@ class RestockList extends StatelessWidget {
           minimumSize: const Size(0, 36),
         ),
         child: Text(
-          'Order ${quantityText(item.order)}',
+          !item.hasSupplier
+              ? 'Choose supplier'
+              : item.order <= 0
+              ? 'Covered'
+              : 'Order ${quantityText(item.order)}',
           style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
         ),
       ),

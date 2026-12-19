@@ -1,4 +1,4 @@
-import '../../products/providers/product_list_provider.dart';
+import '../../inventory/providers/inventory_provider.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,7 +7,7 @@ import '../data/sample_dashboard_repository.dart';
 import '../models/dashboard_data.dart';
 
 final dashboardRepositoryProvider = Provider<DashboardRepository>(
-  (ref) => SampleDashboardRepository(ref.watch(productsProvider)),
+  (ref) => SampleDashboardRepository(ref.watch(inventoryRepositoryProvider)),
 );
 final dashboardProvider = FutureProvider.autoDispose<DashboardData>(
   (ref) => ref.watch(dashboardRepositoryProvider).load(),

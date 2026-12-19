@@ -40,12 +40,14 @@ class RestockItem {
     this.name,
     this.remaining,
     this.unit,
-    this.daysLeft,
+    this.productId,
     this.order,
+    this.hasSupplier,
   );
   final String name, unit;
   final num remaining, order;
-  final int? daysLeft;
+  final String productId;
+  final bool hasSupplier;
 }
 
 class DaySales {

@@ -1,3 +1,5 @@
+import '../../purchases/screens/purchases_screen.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:digital_khata/core/theme/app_colors.dart';
 
@@ -114,7 +116,9 @@ class SupplierDetailScreen extends ConsumerWidget {
                           ),
                           if (s.contact != null) Text(s.contact!),
                           Text(
-                            usual(s.days),
+                            s.measured == null
+                                ? usual(s.days)
+                                : 'Usually ${delivery(s.days)} · actually about ${quantityText(s.measured!)} days (last ${s.measuredCount} ${s.measuredCount == 1 ? "delivery" : "deliveries"})',
                             style: const TextStyle(color: tealDark),
                           ),
                           if (!s.active) const Text('Hidden supplier'),
@@ -180,7 +184,7 @@ class SupplierDetailScreen extends ConsumerWidget {
                           ? 'Delivers same day'
                           : 'Delivers in ${delivery(p.effective)}',
                       if (p.cost != null) 'Last price: ${formatMoney(p.cost!)}',
-                      'Stock: ${quantityText(p.stock!)} ${units[p.unit]}',
+                      'Stock: ${quantityText(p.stock!)} ${unitLabel(p.unit!, p.stock!)}',
                     ].join('\n'),
                   ),
                   trailing: p.preferred
@@ -195,6 +199,7 @@ class SupplierDetailScreen extends ConsumerWidget {
                 ),
                 const Divider(height: 1, color: divider),
               ],
+              SupplierPurchases(s.id),
             ],
           ),
         ),

@@ -1,3 +1,5 @@
+import '../../purchases/screens/new_purchase_screen.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:digital_khata/core/theme/app_colors.dart';
 
@@ -9,7 +11,15 @@ class HomeActions extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget action(String title, IconData icon) => Expanded(
       child: OutlinedButton(
-        onPressed: () => notifyShop(context),
+        onPressed: () {
+          if (title == 'Stock in') {
+            Navigator.of(context, rootNavigator: true).push(
+              MaterialPageRoute(builder: (_) => const NewPurchaseScreen()),
+            );
+          } else {
+            notifyShop(context);
+          }
+        },
         style: OutlinedButton.styleFrom(
           backgroundColor: white,
           minimumSize: const Size(0, 46),

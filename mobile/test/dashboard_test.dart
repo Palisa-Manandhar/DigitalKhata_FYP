@@ -49,6 +49,7 @@ Future<void> openShop(
     ProviderScope(
       overrides: [
         fakeStock,
+        fakeInventory,
         emptyCategories,
         repositoryProvider.overrideWithValue(FakeRepo(Role.owner)),
         if (stub != null) dashboardRepositoryProvider.overrideWithValue(stub),

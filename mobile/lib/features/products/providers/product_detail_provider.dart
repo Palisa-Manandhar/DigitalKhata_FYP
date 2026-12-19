@@ -1,3 +1,5 @@
+import '../../inventory/providers/inventory_provider.dart';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../categories/providers/category_provider.dart';
@@ -16,4 +18,6 @@ void refreshStock(WidgetRef ref, {String? id}) {
   ref.invalidate(summaryProvider);
   ref.invalidate(categoriesProvider);
   ref.invalidate(dashboardProvider);
+  ref.invalidate(inventoryProvider);
+  ref.invalidate(lowStockProvider);
 }
