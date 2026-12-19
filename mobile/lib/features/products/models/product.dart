@@ -1,3 +1,5 @@
+import '../../suppliers/models/supplier.dart';
+
 const units = {
   'PIECE': 'piece',
   'PACKET': 'packet',
@@ -22,7 +24,10 @@ num? quantityInput(String text, String unit) {
 
 class Product {
   Product.fromJson(Map<String, dynamic> j)
-    : id = j['id'],
+    : preferred = j['preferredSupplier'] == null
+          ? null
+          : SupplierProduct.fromJson(j['preferredSupplier']),
+      id = j['id'],
       name = j['name'],
       unit = j['unit'],
       category = j['category']?['name'],
@@ -37,6 +42,7 @@ class Product {
       movements = [
         for (final m in j['movements'] ?? []) StockMovement.fromJson(m),
       ];
+  final SupplierProduct? preferred;
   final String id, name, unit, status;
   final String? category, categoryId, sku;
   final int price;

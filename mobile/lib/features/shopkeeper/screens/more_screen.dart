@@ -14,6 +14,7 @@ class MoreScreen extends StatelessWidget {
       children: [
         for (final item in [
           ('Shop profile', Icons.storefront_outlined, '/shop/profile'),
+          ('Suppliers', Icons.local_shipping_outlined, '/shop/suppliers'),
           ('Categories', Icons.category_outlined, '/shop/categories'),
         ]) ...[
           ListTile(

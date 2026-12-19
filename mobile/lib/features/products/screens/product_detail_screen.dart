@@ -1,3 +1,6 @@
+import '../../suppliers/widgets/link_product_sheet.dart';
+import '../../suppliers/models/supplier.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:digital_khata/core/theme/app_colors.dart';
 
@@ -155,6 +158,25 @@ class ProductDetailScreen extends ConsumerWidget {
                         child: const Text('Edit'),
                       ),
                     ],
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text(
+                      'Suppliers',
+                      style: TextStyle(
+                        color: navy,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    subtitle: Text(
+                      p.preferred == null
+                          ? 'No preferred supplier'
+                          : '${p.preferred!.name} · ${delivery(p.preferred!.effective)}',
+                    ),
+                    trailing: TextButton(
+                      onPressed: () => showLink(context, product: p),
+                      child: const Text('Change'),
+                    ),
                   ),
                   const Text(
                     'Stock history',

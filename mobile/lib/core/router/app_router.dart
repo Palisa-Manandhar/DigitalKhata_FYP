@@ -1,3 +1,4 @@
+import '../../features/suppliers/screens/suppliers_screen.dart';
 import '../../features/products/screens/stock_screen.dart';
 
 import 'package:go_router/go_router.dart';
@@ -57,6 +58,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/shop/edit',
         builder: (context, state) => const EditShopProfileScreen(),
+      ),
+      GoRoute(
+        path: '/shop/suppliers',
+        builder: (context, state) => const SuppliersScreen(),
       ),
       GoRoute(
         path: '/shop/categories',
