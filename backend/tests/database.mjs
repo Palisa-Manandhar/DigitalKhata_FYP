@@ -23,6 +23,8 @@ beforeAll(async () => {
   const [db] = await prisma.$queryRaw`SELECT current_database() AS name`;
   if (db.name !== "digital_khata_test") throw Error("Unsafe test connection");
   await prisma.auditLog.deleteMany();
+  await prisma.stockMovement.deleteMany();
+  await prisma.product.deleteMany();
   await prisma.category.deleteMany();
   await prisma.store.deleteMany();
   await prisma.user.deleteMany();

@@ -21,27 +21,30 @@ enum UserStatus {
 }
 
 model User {
-  id           String     @id @default(uuid()) @db.Uuid
+  movements    StockMovement[]
+  id           String          @id @default(uuid()) @db.Uuid
   fullName     String
-  phone        String     @unique
-  email        String?    @unique
+  phone        String          @unique
+  email        String?         @unique
   passwordHash String
   role         Role
-  status       UserStatus @default(ACTIVE)
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  status       UserStatus      @default(ACTIVE)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
   store        Store?
   audits       AuditLog[]
 }
 
 model Store {
-  id               String     @id @default(uuid()) @db.Uuid
-  ownerId          String     @unique @db.Uuid
-  owner            User       @relation(fields: [ownerId], references: [id])
+  products         Product[]
+  movements        StockMovement[]
+  id               String          @id @default(uuid()) @db.Uuid
+  ownerId          String          @unique @db.Uuid
+  owner            User            @relation(fields: [ownerId], references: [id])
   name             String
   address          String
   phone            String?
-  shopType         ShopType   @default(KIRANA)
+  shopType         ShopType        @default(KIRANA)
   email            String?
   district         String?
   municipality     String?
@@ -50,11 +53,11 @@ model Store {
   panNumber        String?
   openingTime      String?
   closingTime      String?
-  profileCompleted Boolean    @default(false)
+  profileCompleted Boolean         @default(false)
   categories       Category[]
   audits           AuditLog[]
-  createdAt        DateTime   @default(now())
-  updatedAt        DateTime   @updatedAt
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
 }
 
 enum ShopType {
@@ -68,13 +71,14 @@ enum ShopType {
 }
 
 model Category {
-  id             String   @id @default(uuid()) @db.Uuid
-  storeId        String   @db.Uuid
-  store          Store    @relation(fields: [storeId], references: [id])
+  products       Product[]
+  id             String    @id @default(uuid()) @db.Uuid
+  storeId        String    @db.Uuid
+  store          Store     @relation(fields: [storeId], references: [id])
   name           String
   normalizedName String
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 
   @@unique([storeId, normalizedName])
 }
@@ -92,4 +96,69 @@ model AuditLog {
   createdAt  DateTime @default(now())
 
   @@index([storeId, createdAt])
+}
+
+enum ProductUnit {
+  PIECE
+  PACKET
+  KG
+  GRAM
+  LITRE
+  ML
+  BOTTLE
+  SACK
+  DOZEN
+  BOX
+}
+
+enum StockReason {
+  OPENING
+  ADJUSTMENT_ADD
+  ADJUSTMENT_REMOVE
+  DAMAGED
+  EXPIRED
+  COUNT_CORRECTION
+  PURCHASE
+  SALE
+}
+
+model Product {
+  id                String            @id @default(uuid()) @db.Uuid
+  storeId           String            @db.Uuid
+  store             Store             @relation(fields: [storeId], references: [id])
+  categoryId        String?           @db.Uuid
+  category          Category?         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  name              String
+  nameNormalised    String
+  unit              ProductUnit
+  sellingPricePaisa Int
+  costPricePaisa    Int?
+  stockQuantity     Decimal           @default(0) @db.Decimal(12, 3)
+  lowStockLevel     Decimal           @default(0) @db.Decimal(12, 3)
+  sku               String?
+  isActive          Boolean           @default(true)
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  movements         StockMovement[]
+
+  @@unique([storeId, nameNormalised, unit])
+  @@unique([storeId, sku])
+  @@index([storeId, isActive, stockQuantity])
+}
+
+model StockMovement {
+  id           String      @id @default(uuid()) @db.Uuid
+  storeId      String      @db.Uuid
+  store        Store       @relation(fields: [storeId], references: [id])
+  productId    String      @db.Uuid
+  product      Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  change       Decimal     @db.Decimal(12, 3)
+  balanceAfter Decimal     @db.Decimal(12, 3)
+  reason       StockReason
+  note         String?
+  createdById  String      @db.Uuid
+  createdBy    User        @relation(fields: [createdById], references: [id])
+  createdAt    DateTime    @default(now())
+
+  @@index([productId, createdAt])
 }

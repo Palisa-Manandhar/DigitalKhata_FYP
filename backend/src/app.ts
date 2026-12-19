@@ -1,3 +1,4 @@
+import { productRoutes } from "./routes/product.routes.js";
 import express from "express";
 import cors from "cors";
 import { routes } from "./routes/auth.routes.js";
@@ -10,6 +11,7 @@ app.get("/api/health", (req, res) => {
   res.json({ status: "ok" });
 });
 app.use("/api", routes);
+app.use("/api/products", productRoutes);
 app.use(/^\/api(?=\/(?:store|categories)(?:\/|$))/, shopRoutes);
 app.use((req, res) => {
   res

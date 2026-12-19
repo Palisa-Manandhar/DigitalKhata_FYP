@@ -23,7 +23,7 @@ export async function profile(ownerId: string, db: Tx = prisma) {
   if (!store) throw new AppError(404, "NOT_FOUND", "Shop not found");
   return store;
 }
-function audit(
+export function audit(
   tx: Tx,
   s: Store,
   action: string,
@@ -52,7 +52,10 @@ export async function saveProfile(
     await tx.$queryRaw`SELECT id FROM "Store" WHERE "ownerId" = ${ownerId}::uuid FOR UPDATE`;
     const store = await profile(ownerId, tx);
     const next = { ...store, ...input };
-    hours.parse({openingTime:next.openingTime,closingTime:next.closingTime});
+    hours.parse({
+      openingTime: next.openingTime,
+      closingTime: next.closingTime,
+    });
     const address = [
       next.streetAddress ?? store.address,
       next.wardNo ? "Ward " + next.wardNo : null,
@@ -76,11 +79,11 @@ export async function saveProfile(
     return result;
   });
 }
-// Part B will select the product relation count in both list and delete queries.
 function productCount(row: { id: string; _count?: { products: number } }) {
   return row._count?.products ?? 0;
 }
-const select = { id: true, name: true } as const;
+const basic = { id: true, name: true } as const;
+const select = { ...basic, _count: { select: { products: true } } } as const;
 function view(row: { id: string; name: string }) {
   return { id: row.id, name: row.name, productCount: productCount(row) };
 }
@@ -100,7 +103,7 @@ export async function defaultsFor(ownerId: string) {
     const added = await tx.category.createManyAndReturn({
       data: defaults.map((name) => ({ ...named(name), storeId: s.id })),
       skipDuplicates: true,
-      select,
+      select: basic,
     });
     if (added.length)
       await tx.auditLog.createMany({
