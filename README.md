@@ -2,7 +2,7 @@
 
 **Final Year Project · Android application for kirana shops in Nepal**
 
-Digital Khata aims to help small retailers record sales, monitor stock and manage customer credit (*udhaar*). In a paper khata, a shopkeeper may have to search several pages to establish what a customer owes. The long-term goal is to make those records easier to find and maintain.
+Digital Khata aims to help small retailers record sales, monitor stock and manage customer credit (_udhaar_). In a paper khata, a shopkeeper may have to search several pages to establish what a customer owes. The long-term goal is to make those records easier to find and maintain.
 
 **Current implementation — account registration, authentication and role-based access.** Shopkeepers can register a shop, customers can create accounts, and a platform administrator can sign in. The amounts, customer names and reminders on the introductory screens are illustrative. The application does not yet record financial transactions.
 
@@ -24,11 +24,11 @@ The slides introduce sales recording, stock monitoring and credit follow-up. Use
 
 ### Accounts and permissions
 
-| Role | Account creation | Current home screen | Flutter route |
-|---|---|---|---|
-| Shopkeeper (`OWNER`) | Registers personal and shop details together | Name, phone, shop name and address | `/shopkeeper` |
-| Customer (`CUSTOMER`) | Registers personal details only | Name, phone and a placeholder for connected shops | `/customer` |
-| Administrator (`ADMIN`) | Created by the database seed script | Administrator identity and a placeholder for account management | `/admin` |
+| Role                    | Account creation                             | Current home screen                                             | Flutter route |
+| ----------------------- | -------------------------------------------- | --------------------------------------------------------------- | ------------- |
+| Shopkeeper (`OWNER`)    | Registers personal and shop details together | Name, phone, shop name and address                              | `/shopkeeper` |
+| Customer (`CUSTOMER`)   | Registers personal details only              | Name, phone and a placeholder for connected shops               | `/customer`   |
+| Administrator (`ADMIN`) | Created by the database seed script          | Administrator identity and a placeholder for account management | `/admin`      |
 
 Registration signs the new user in immediately. Each home screen calls its protected API endpoint and displays **Server check: OK** on success. Confirming logout removes the saved token and clears the authenticated navigation history.
 
@@ -36,16 +36,16 @@ Registration signs the new user in immediately. Each home screen calls its prote
 
 The Android form provides immediate feedback. The API independently validates incoming requests using [Zod schemas](backend/src/validators/auth.validator.ts).
 
-| Field | Rule |
-|---|---|
-| Full name | 2–100 characters after trimming |
-| Phone | 10 digits beginning with 97 or 98. An optional `+977` prefix is removed before validation. |
-| Password | 8–64 characters with at least one English letter and one digit |
-| Confirm password | Must match the password in the registration form |
-| Email | Optional, valid, stored in lowercase and unique when provided |
-| Shop name | Required for owners, 2–100 characters |
-| Shop address | Required for owners, 2–200 characters |
-| Shop phone | Optional, follows the same phone format |
+| Field            | Rule                                                                                       |
+| ---------------- | ------------------------------------------------------------------------------------------ |
+| Full name        | 2–100 characters after trimming                                                            |
+| Phone            | 10 digits beginning with 97 or 98. An optional `+977` prefix is removed before validation. |
+| Password         | 8–64 characters with at least one English letter and one digit                             |
+| Confirm password | Must match the password in the registration form                                           |
+| Email            | Optional, valid, stored in lowercase and unique when provided                              |
+| Shop name        | Required for owners, 2–100 characters                                                      |
+| Shop address     | Required for owners, 2–200 characters                                                      |
+| Shop phone       | Optional, follows the same phone format                                                    |
 
 ## 3. System architecture
 
@@ -62,31 +62,31 @@ flowchart LR
     Prisma --> DB[(PostgreSQL)]
 ```
 
-| Component | Technology | Responsibility |
-|---|---|---|
-| Android interface | Flutter, Dart, Material 3, Inter | Screens, forms, illustrations and responsive layouts |
-| State and navigation | Riverpod, GoRouter | Session state, route guards and role-specific navigation |
+| Component              | Technology                                      | Responsibility                                                   |
+| ---------------------- | ----------------------------------------------- | ---------------------------------------------------------------- |
+| Android interface      | Flutter, Dart, Material 3, Inter                | Screens, forms, illustrations and responsive layouts             |
+| State and navigation   | Riverpod, GoRouter                              | Session state, route guards and role-specific navigation         |
 | Networking and storage | Dio, Flutter Secure Storage, Shared Preferences | API requests, protected token storage and onboarding preferences |
-| Backend | Node.js, Express 5, strict TypeScript | HTTP routes, business rules and consistent error responses |
-| Persistence | PostgreSQL, Prisma ORM 7, `@prisma/adapter-pg` | Relational data, schema migrations and transactional writes |
-| Authentication | bcryptjs, JSON Web Tokens, express-rate-limit | Password verification, signed sessions and login throttling |
-| Automated testing | Jest, Supertest, Flutter Test | API integration, authentication state and interface behaviour |
+| Backend                | Node.js, Express 5, strict TypeScript           | HTTP routes, business rules and consistent error responses       |
+| Persistence            | PostgreSQL, Prisma ORM 7, `@prisma/adapter-pg`  | Relational data, schema migrations and transactional writes      |
+| Authentication         | bcryptjs, JSON Web Tokens, express-rate-limit   | Password verification, signed sessions and login throttling      |
+| Automated testing      | Jest, Supertest, Flutter Test                   | API integration, authentication state and interface behaviour    |
 
 ### Source code guide
 
-| Location | Responsibility |
-|---|---|
-| [Mobile entry point](mobile/lib/main.dart) and [application widget](mobile/lib/app.dart) | Initialise Riverpod, theme and navigation |
-| [Core mobile modules](mobile/lib/core/) | API client, errors, storage, router, colours and shared widgets |
-| [Landing feature](mobile/lib/features/landing/) | Splash, onboarding, welcome and Flutter illustrations |
-| [Authentication feature](mobile/lib/features/auth/) | Account model, repository, session controller, forms and shared home layout |
-| [Shopkeeper](mobile/lib/features/shopkeeper/), [customer](mobile/lib/features/customer/) and [admin](mobile/lib/features/admin/) | Role-specific home screens |
-| [Icon generator](mobile/tool/generate_app_icon.dart) | Draws the open-book launcher artwork |
-| [Server](backend/src/server.ts) and [Express application](backend/src/app.ts) | Start the HTTP listener and configure middleware and routes |
-| [Routes](backend/src/routes/), [controllers](backend/src/controllers/) and [validators](backend/src/validators/) | Map endpoints, validate requests and return responses |
-| [Authentication service](backend/src/services/auth.service.ts) | Register users, verify credentials, retrieve profiles and maintain the administrator |
-| [Middleware](backend/src/middleware/) and [utilities](backend/src/utils/) | Check permissions, handle errors, sign tokens and hash passwords |
-| [Prisma configuration](backend/prisma.config.ts) and [database files](backend/prisma/) | Define the schema, migration history and administrator scripts |
+| Location                                                                                                                         | Responsibility                                                                       |
+| -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| [Mobile entry point](mobile/lib/main.dart) and [application widget](mobile/lib/app.dart)                                         | Initialise Riverpod, theme and navigation                                            |
+| [Core mobile modules](mobile/lib/core/)                                                                                          | API client, errors, storage, router, colours and shared widgets                      |
+| [Landing feature](mobile/lib/features/landing/)                                                                                  | Splash, onboarding, welcome and Flutter illustrations                                |
+| [Authentication feature](mobile/lib/features/auth/)                                                                              | Account model, repository, session controller, forms and shared home layout          |
+| [Shopkeeper](mobile/lib/features/shopkeeper/), [customer](mobile/lib/features/customer/) and [admin](mobile/lib/features/admin/) | Role-specific home screens                                                           |
+| [Icon generator](mobile/tool/generate_app_icon.dart)                                                                             | Draws the open-book launcher artwork                                                 |
+| [Server](backend/src/server.ts) and [Express application](backend/src/app.ts)                                                    | Start the HTTP listener and configure middleware and routes                          |
+| [Routes](backend/src/routes/), [controllers](backend/src/controllers/) and [validators](backend/src/validators/)                 | Map endpoints, validate requests and return responses                                |
+| [Authentication service](backend/src/services/auth.service.ts)                                                                   | Register users, verify credentials, retrieve profiles and maintain the administrator |
+| [Middleware](backend/src/middleware/) and [utilities](backend/src/utils/)                                                        | Check permissions, handle errors, sign tokens and hash passwords                     |
+| [Prisma configuration](backend/prisma.config.ts) and [database files](backend/prisma/)                                           | Define the schema, migration history and administrator scripts                       |
 
 ## 4. Database design
 
@@ -125,28 +125,28 @@ erDiagram
 
 The local API runs at `http://localhost:4000/api`. The Android emulator reaches the same server through `http://10.0.2.2:4000/api`. Paths below are relative to that base URL.
 
-| Method | Path | Access | Successful response |
-|---|---|---|---|
-| GET | `/health` | Public | 200 · Server status |
-| POST | `/auth/register` | Public, owner or customer only | 201 · Token and user profile |
-| POST | `/auth/login` | Public, all three roles | 200 · Token and user profile |
-| GET | `/auth/me` | Authenticated | 200 · Current user profile |
-| GET | `/owner/ping` | Owner only | 200 · Confirmation and role |
-| GET | `/customer/ping` | Customer only | 200 · Confirmation and role |
-| GET | `/admin/ping` | Administrator only | 200 · Confirmation and role |
+| Method | Path             | Access                         | Successful response          |
+| ------ | ---------------- | ------------------------------ | ---------------------------- |
+| GET    | `/health`        | Public                         | 200 · Server status          |
+| POST   | `/auth/register` | Public, owner or customer only | 201 · Token and user profile |
+| POST   | `/auth/login`    | Public, all three roles        | 200 · Token and user profile |
+| GET    | `/auth/me`       | Authenticated                  | 200 · Current user profile   |
+| GET    | `/owner/ping`    | Owner only                     | 200 · Confirmation and role  |
+| GET    | `/customer/ping` | Customer only                  | 200 · Confirmation and role  |
+| GET    | `/admin/ping`    | Administrator only             | 200 · Confirmation and role  |
 
 Send JSON request bodies with `Content-Type: application/json`. Login accepts `phone` and `password`. Registration also accepts `role`, `fullName`, optional `email` and the applicable shop fields. Protected requests require `Authorization: Bearer <token>`.
 
 A successful profile contains `id`, `fullName`, `phone`, `email`, `role` and `status`. An owner profile also includes the store ID, name and address. Password hashes are excluded.
 
-| HTTP status | Meaning |
-|---|---|
-| 400 | Invalid input. The response can include field-specific messages. |
-| 401 | Incorrect credentials or missing, expired or invalid token |
-| 403 | Suspended account, prohibited registration or insufficient permissions |
-| 409 | Phone number or email already registered |
-| 429 | Login attempt limit reached |
-| 500 | Unexpected server error. Internal stack traces stay on the server. |
+| HTTP status | Meaning                                                                |
+| ----------- | ---------------------------------------------------------------------- |
+| 400         | Invalid input. The response can include field-specific messages.       |
+| 401         | Incorrect credentials or missing, expired or invalid token             |
+| 403         | Suspended account, prohibited registration or insufficient permissions |
+| 409         | Phone number or email already registered                               |
+| 429         | Login attempt limit reached                                            |
+| 500         | Unexpected server error. Internal stack traces stay on the server.     |
 
 ## 6. Authentication and session handling
 
@@ -178,15 +178,15 @@ if (!(Test-Path .env.test)) { Copy-Item .env.example .env.test }
 
 Configure both files using [the environment template](backend/.env.example). Keep the files private and use separate test credentials and signing secrets.
 
-| Variable | Configuration |
-|---|---|
-| `PORT` | Local API port, normally `4000` |
-| `DATABASE_URL` | PostgreSQL connection URL with a URL-encoded password. Use `digital_khata` in `.env` and `digital_khata_test` in `.env.test`. |
-| `JWT_SECRET` | Random signing secret of at least 32 characters |
-| `JWT_EXPIRES_IN` | Token lifetime, normally `7d` |
-| `ADMIN_NAME` | Platform administrator's full name |
-| `ADMIN_PHONE` | Unique ten-digit administrator phone number |
-| `ADMIN_PASSWORD` | Strong administrator password that meets the validation rules |
+| Variable         | Configuration                                                                                                                 |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`           | Local API port, normally `4000`                                                                                               |
+| `DATABASE_URL`   | PostgreSQL connection URL with a URL-encoded password. Use `digital_khata` in `.env` and `digital_khata_test` in `.env.test`. |
+| `JWT_SECRET`     | Random signing secret of at least 32 characters                                                                               |
+| `JWT_EXPIRES_IN` | Token lifetime, normally `7d`                                                                                                 |
+| `ADMIN_NAME`     | Platform administrator's full name                                                                                            |
+| `ADMIN_PHONE`    | Unique ten-digit administrator phone number                                                                                   |
+| `ADMIN_PASSWORD` | Strong administrator password that meets the validation rules                                                                 |
 
 Generate the local Prisma client, apply the existing migration and initialise the administrator.
 
@@ -248,14 +248,14 @@ flutter analyze
 flutter test
 ```
 
-| Check | Verified result |
-|---|---|
-| TypeScript compilation | Passed as part of the backend test command |
-| [Jest and Supertest](backend/tests/auth.test.mjs) | 17 tests passed |
-| PostgreSQL migration status | Initial migration applied, schema up to date |
-| Flutter static analysis | No issues reported |
-| [Session tests](mobile/test/auth_test.dart) and [opening flow tests](mobile/test/widget_test.dart) | 5 tests passed |
-| Pixel 6a, Android 17 | Debug APK built, installed and launched |
+| Check                                                                                              | Verified result                              |
+| -------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| TypeScript compilation                                                                             | Passed as part of the backend test command   |
+| [Jest and Supertest](backend/tests/auth.test.mjs)                                                  | 17 tests passed                              |
+| PostgreSQL migration status                                                                        | Initial migration applied, schema up to date |
+| Flutter static analysis                                                                            | No issues reported                           |
+| [Session tests](mobile/test/auth_test.dart) and [opening flow tests](mobile/test/widget_test.dart) | 5 tests passed                               |
+| Pixel 6a, Android 17                                                                               | Debug APK built, installed and launched      |
 
 The backend suite covers registration, duplicate records, validation, login, administrator seeding, missing or invalid tokens, suspended users, role checks and rate limiting. Flutter tests cover onboarding, form behaviour, pasting a phone number with `+977`, session recovery, protected navigation and logout. Layout checks include a 360 × 640 viewport and 200% text scaling.
 
@@ -264,10 +264,10 @@ The backend suite covers registration, duplicate records, validation, login, adm
 Live API calls made through PowerShell produced the following HTTP status codes. Each row represents a signed-in user calling all three protected endpoints.
 
 | Signed-in role | `/owner/ping` | `/customer/ping` | `/admin/ping` |
-|---|---:|---:|---:|
-| Owner | 200 | 403 | 403 |
-| Customer | 403 | 200 | 403 |
-| Administrator | 403 | 403 | 200 |
+| -------------- | ------------: | ---------------: | ------------: |
+| Owner          |           200 |              403 |           403 |
+| Customer       |           403 |              200 |           403 |
+| Administrator  |           403 |              403 |           200 |
 
 ### Demonstration checklist
 
@@ -283,11 +283,11 @@ Live API calls made through PowerShell produced the following HTTP status codes.
 
 The current release establishes identity, shop ownership and access control. It has no product catalogue, transaction ledger, customer-to-shop links or account-management interface. The protected home screens demonstrate access to the API.
 
-| Planned module | Intended functionality |
-|---|---|
-| Customer and shop connections | Associate customers with the shops they use |
-| Inventory | Maintain products, stock quantities and reorder information |
-| Sales | Record cash, digital and credit transactions |
-| Udhaar ledger | Track credit purchases, repayments and outstanding balances |
-| Follow-up | Identify overdue balances and support customer reminders |
-| Administration | Provide an interface for reviewing and managing accounts |
+| Planned module                | Intended functionality                                      |
+| ----------------------------- | ----------------------------------------------------------- |
+| Customer and shop connections | Associate customers with the shops they use                 |
+| Inventory                     | Maintain products, stock quantities and reorder information |
+| Sales                         | Record cash, digital and credit transactions                |
+| Udhaar ledger                 | Track credit purchases, repayments and outstanding balances |
+| Follow-up                     | Identify overdue balances and support customer reminders    |
+| Administration                | Provide an interface for reviewing and managing accounts    |
