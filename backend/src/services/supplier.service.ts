@@ -7,7 +7,7 @@ import {
 import { prisma } from "../lib/prisma.js";
 import { AppError } from "../utils/app-error.js";
 import { audit, profile } from "./shop.service.js";
-import { effectiveLeadTime } from "./leadTime.js";
+import { effectiveLeadTime, measuredLeadTime } from "./leadTime.js";
 import type {
   SupplierInput,
   Link,
@@ -75,6 +75,12 @@ export async function detail(owner: string, id: string) {
   const s = await prisma.supplier.findUnique({
     where: { id, storeId },
     include: {
+      purchases: {
+        where: { status: "RECEIVED", actualLeadTimeDays: { not: null } },
+        orderBy: { receivedAt: "desc" },
+        take: 5,
+        select: { actualLeadTimeDays: true },
+      },
       products: {
         include: { product: true },
         orderBy: { product: { nameNormalised: "asc" } },
@@ -84,12 +90,17 @@ export async function detail(owner: string, id: string) {
   if (!s) throw missing();
   return {
     ...s,
+    purchases: undefined,
+    measuredLeadTimeDays: measuredLeadTime(s.purchases),
+    measuredCount: s.purchases.length,
     productCount: s.products.length,
     products: s.products.map(({ product, ...l }) => ({
       ...l,
       name: product.name,
       unit: product.unit,
       stockQuantity: product.stockQuantity.toNumber(),
+      isActive: product.isActive,
+      productCostPaisa: product.costPricePaisa,
       effectiveLeadTimeDays: effectiveLeadTime(
         l.leadTimeDays,
         s.defaultLeadTimeDays,
@@ -159,7 +170,6 @@ export function change(owner: string, a: Action) {
     });
     if (!old) throw missing();
     if (a.kind === "DELETE") {
-      // Part B must also restrict the Purchase -> Supplier foreign key.
       if (old._count.products) throw blocked();
       await tx.supplier.delete({ where });
       await audit(tx, s, a.kind, "Supplier", a.id, { name: old.name });

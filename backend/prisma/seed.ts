@@ -1,3 +1,56 @@
+import {
+  create as createPurchase,
+  receive,
+} from "../src/services/purchase.service.js";
+import { dayMs } from "../src/services/leadTime.js";
+async function seedPurchases(storeId: string) {
+  const { ownerId } = await prisma.store.findUniqueOrThrow({
+    where: { id: storeId },
+  });
+  // Use the receipt service even for demo data. Never increase balances by hand.
+  for (const [name, days] of [
+    ["Rice", 3],
+    ["Tea", 2],
+    ["Biscuits", -1],
+    ["Butter", -2],
+  ] as const) {
+    const note = "Demo purchase · " + name;
+    if (await prisma.purchase.findFirst({ where: { storeId, note } })) continue;
+    const product = await prisma.product.findFirstOrThrow({
+      where: { storeId, name },
+      include: { suppliers: { where: { isPreferred: true } } },
+    });
+    const supplierId = product.suppliers[0]?.supplierId;
+    if (!supplierId) continue;
+    const p = await createPurchase(ownerId, {
+      supplierId,
+      note,
+      markAsOrdered: days !== -2,
+      items: [
+        {
+          productId: product.id,
+          quantity: 2,
+          unitCostPaisa: product.costPricePaisa ?? 0,
+        },
+      ],
+    });
+    if (days > 0) {
+      const shift = days * dayMs;
+      const orderedAt = new Date(p.orderedAt!.getTime() - shift);
+      await prisma.purchase.update({
+        where: { id: p.id },
+        data: {
+          createdAt: orderedAt,
+          orderedAt,
+          expectedAt: new Date(p.expectedAt!.getTime() - shift),
+        },
+      });
+      await receive(ownerId, p.id, {
+        items: [{ itemId: p.items[0].id, receivedQuantity: 2 }],
+      });
+    }
+  }
+}
 import { change, link } from "../src/services/supplier.service.js";
 async function seedSuppliers(storeId: string) {
   const { ownerId } = await prisma.store.findUniqueOrThrow({
@@ -89,6 +142,7 @@ try {
   if (process.env.DEMO_STORE_ID) {
     await seedProducts(process.env.DEMO_STORE_ID);
     await seedSuppliers(process.env.DEMO_STORE_ID);
+    await seedPurchases(process.env.DEMO_STORE_ID);
   } else console.log(await seedAdmin());
 } catch (error) {
   console.error(

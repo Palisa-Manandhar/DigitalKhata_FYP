@@ -104,7 +104,18 @@ export async function detail(owner: string, id: string) {
         include: { supplier: true },
         take: 1,
       },
-      movements: { take: 20, orderBy: { createdAt: "desc" } },
+      movements: {
+        include: {
+          purchase: {
+            select: {
+              purchaseNumber: true,
+              supplier: { select: { name: true } },
+            },
+          },
+        },
+        take: 20,
+        orderBy: { createdAt: "desc" },
+      },
     },
   });
   if (!p) throw missing();
@@ -119,7 +130,7 @@ export async function detail(owner: string, id: string) {
     })),
   };
 }
-function check(unit: string, ...values: number[]) {
+export function check(unit: string, ...values: number[]) {
   if (
     !["KG", "GRAM", "LITRE", "ML"].includes(unit) &&
     !values.every(Number.isInteger)
@@ -213,6 +224,12 @@ export function change(owner: string, id: string, a: Action) {
     if (!old) throw missing();
     let p;
     if (a.kind === "DELETE") {
+      if (await tx.purchaseItem.findFirst({ where: { productId: id } }))
+        throw new AppError(
+          409,
+          "HISTORY",
+          "This product has history, so it can only be deactivated.",
+        );
       if (
         await tx.stockMovement.findFirst({
           where: { productId: id, reason: { not: "OPENING" } },

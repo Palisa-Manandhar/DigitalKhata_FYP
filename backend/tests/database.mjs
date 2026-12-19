@@ -24,8 +24,9 @@ beforeAll(async () => {
   if (db.name !== "digital_khata_test") throw Error("Unsafe test connection");
   await prisma.auditLog.deleteMany();
   await prisma.supplierProduct.deleteMany();
-  await prisma.supplier.deleteMany();
   await prisma.stockMovement.deleteMany();
+  await prisma.purchase.deleteMany();
+  await prisma.supplier.deleteMany();
   await prisma.product.deleteMany();
   await prisma.category.deleteMany();
   await prisma.store.deleteMany();

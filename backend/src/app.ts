@@ -1,3 +1,4 @@
+import { purchaseRoutes, inventoryRoutes } from "./routes/purchase.routes.js";
 import { supplierRoutes } from "./routes/supplier.routes.js";
 import { productRoutes } from "./routes/product.routes.js";
 import express from "express";
@@ -13,6 +14,8 @@ app.get("/api/health", (req, res) => {
 });
 app.use("/api", routes);
 app.use("/api/suppliers", supplierRoutes);
+app.use("/api/purchases", purchaseRoutes);
+app.use("/api/inventory", inventoryRoutes);
 app.use("/api/products", productRoutes);
 app.use(/^\/api(?=\/(?:store|categories)(?:\/|$))/, shopRoutes);
 app.use((req, res) => {
