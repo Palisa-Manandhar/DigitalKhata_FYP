@@ -1,24 +1,6 @@
-import { beforeAll, afterAll, test, expect } from "@jest/globals";
-import request from "supertest";
-import dotenv from "dotenv";
-import { execFileSync } from "node:child_process";
-dotenv.config({ path: ".env.test", override: true, quiet: true });
-const url = new URL(process.env.DATABASE_URL);
-if (
-  url.hostname !== "localhost" ||
-  url.pathname !== "/digital_khata_test" ||
-  url.search
-)
-  throw Error("Tests require a separate local test database");
-execFileSync(process.execPath, [
-  "node_modules/prisma/build/index.js",
-  "migrate",
-  "deploy",
-], {env: {...process.env}});
-const { app } = await import("../dist/app.js");
-const { prisma } = await import("../dist/lib/prisma.js");
+import { test, expect } from "@jest/globals";
+import { api, prisma } from "./database.mjs";
 const { seedAdmin } = await import("../dist/services/auth.service.js");
-const api = request(app);
 const owner = {
   role: "OWNER",
   fullName: "Test Owner",
@@ -43,15 +25,6 @@ const register = (data) => api.post("/api/auth/register").send(data);
 const login = ({ phone, password }) =>
   api.post("/api/auth/login").send({ phone, password });
 let token;
-beforeAll(async () => {
-  const [db] = await prisma.$queryRaw`SELECT current_database() AS name`;
-  if(db.name!=='digital_khata_test') throw Error('Unsafe test connection');
-  await prisma.store.deleteMany();
-  await prisma.user.deleteMany();
-});
-afterAll(async () => {
-  await prisma.$disconnect();
-});
 test("seed creates exactly one admin", async () => {
   expect(await seedAdmin()).toBe("Admin created");
   expect(await seedAdmin()).toBe("Admin already exists");

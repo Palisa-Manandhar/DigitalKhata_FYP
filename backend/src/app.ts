@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import { routes } from "./routes/auth.routes.js";
+import { shopRoutes } from "./routes/shop.routes.js";
 import { handleError } from "./middleware/error.middleware.js";
 export const app = express();
 app.disable("x-powered-by");
@@ -9,6 +10,7 @@ app.get("/api/health", (req, res) => {
   res.json({ status: "ok" });
 });
 app.use("/api", routes);
+app.use(/^\/api(?=\/(?:store|categories)(?:\/|$))/, shopRoutes);
 app.use((req, res) => {
   res
     .status(404)

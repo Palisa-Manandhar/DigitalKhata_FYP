@@ -13,7 +13,9 @@ const select = {
   email: true,
   role: true,
   status: true,
-  store: { select: { id: true, name: true, address: true } },
+  store: {
+    select: { id: true, name: true, address: true, profileCompleted: true },
+  },
 } as const;
 type Profile = Prisma.UserGetPayload<{ select: typeof select }>;
 function profile({ id, fullName, phone, email, role, status, store }: Profile) {
@@ -26,7 +28,9 @@ function profile({ id, fullName, phone, email, role, status, store }: Profile) {
     email,
     role,
     status,
-    ...(role === "OWNER" ? { store } : {}),
+    ...(role === "OWNER"
+      ? { store, profileCompleted: store?.profileCompleted ?? false }
+      : {}),
   };
 }
 export type User = ReturnType<typeof profile>;
@@ -43,25 +47,40 @@ export async function register(input: Registration) {
   const passwordHash = await hashPassword(password);
   try {
     // Nested writes run as one transaction, including the optional shop.
-    const row = await prisma.user.create({
-      select,
-      data: {
-        role,
-        fullName,
-        phone,
-        email,
-        passwordHash,
-        store:
-          input.role === "OWNER"
-            ? {
-                create: {
-                  name: input.shopName,
-                  address: input.shopAddress,
-                  phone: input.shopPhone,
-                },
-              }
-            : undefined,
-      },
+    const row = await prisma.$transaction(async (tx) => {
+      const created = await tx.user.create({
+        select,
+        data: {
+          role,
+          fullName,
+          phone,
+          email,
+          passwordHash,
+          store:
+            input.role === "OWNER"
+              ? {
+                  create: {
+                    name: input.shopName,
+                    address: input.shopAddress,
+                    streetAddress: input.shopAddress,
+                    phone: input.shopPhone,
+                  },
+                }
+              : undefined,
+        },
+      });
+      if (created.store)
+        await tx.auditLog.create({
+          data: {
+            actorId: created.id,
+            storeId: created.store.id,
+            action: "CREATE",
+            entityType: "Store",
+            entityId: created.store.id,
+            details: { source: "registration" },
+          },
+        });
+      return created;
     });
     return session(profile(row));
   } catch (error) {
