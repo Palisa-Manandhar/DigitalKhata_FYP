@@ -14,6 +14,14 @@ const units = {
 };
 bool fractional(String unit) =>
     const ['KG', 'GRAM', 'LITRE', 'ML'].contains(unit);
+String unitLabel(String unit, num quantity) {
+  final label = units[unit]!;
+  if (quantity == 1 || const ['KG', 'GRAM', 'ML', 'DOZEN'].contains(unit)) {
+    return label;
+  }
+  return unit == 'BOX' ? 'boxes' : '${label}s';
+}
+
 String quantityText(num n) =>
     n.toStringAsFixed(3).replaceFirst(RegExp(r'\.?0+$'), '');
 num? quantityInput(String text, String unit) {
@@ -51,12 +59,7 @@ class Product {
   final bool active;
   final List<StockMovement> movements;
   String get label => units[unit]!;
-  String unitFor(num n) =>
-      n == 1 || const ['KG', 'GRAM', 'ML', 'DOZEN'].contains(unit)
-      ? label
-      : unit == 'BOX'
-      ? 'boxes'
-      : '${label}s';
+  String unitFor(num n) => unitLabel(unit, n);
   String amount(num n) => '${quantityText(n)} ${unitFor(n)}';
 }
 
@@ -65,13 +68,17 @@ class StockMovement {
     : change = j['change'],
       balance = j['balanceAfter'],
       date = DateTime.parse(j['createdAt']).toLocal(),
+      receipt = j['purchase'] == null
+          ? null
+          : 'Received from ${j["purchase"]["supplier"]["name"]} (${j["purchase"]["purchaseNumber"]})',
       reason = j['reason'],
       note = j['note'];
   final num change, balance;
   final DateTime date;
   final String reason;
-  final String? note;
+  final String? note, receipt;
   String get description {
+    if (receipt != null) return receipt!;
     if (reason == 'OPENING') return 'Opening stock';
     final why = reason.startsWith('ADJUSTMENT_')
         ? 'other'

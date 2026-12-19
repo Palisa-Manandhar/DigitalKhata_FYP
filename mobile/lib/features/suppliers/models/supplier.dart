@@ -18,6 +18,8 @@ class Supplier {
       address = j['address'],
       pan = j['panVatNumber'],
       notes = j['notes'],
+      measured = j['measuredLeadTimeDays'],
+      measuredCount = j['measuredCount'] ?? 0,
       days = j['defaultLeadTimeDays'],
       active = j['isActive'],
       count = j['productCount'] ?? 0,
@@ -26,6 +28,8 @@ class Supplier {
       ];
   final String id, name, phone;
   final String? contact, alt, address, pan, notes;
+  final num? measured;
+  final int measuredCount;
   final int days, count;
   final bool active;
   final List<SupplierProduct> products;
@@ -40,9 +44,13 @@ class SupplierProduct {
       effective = j['effectiveLeadTimeDays'],
       cost = j['lastCostPaisa'],
       preferred = j['isPreferred'],
+      active = j['isActive'] ?? true,
+      productCost = j['productCostPaisa'],
       unit = j['unit'],
       stock = j['stockQuantity'];
   final String supplierId, productId, name;
+  final bool active;
+  final int? productCost;
   final String? unit;
   final num? stock;
   final int? days, cost;
