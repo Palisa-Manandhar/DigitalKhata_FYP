@@ -1,3 +1,4 @@
+import { supplierView } from "./supplier.service.js";
 import {
   Prisma,
   type Product,
@@ -98,12 +99,19 @@ export async function detail(owner: string, id: string) {
     where: { id, storeId },
     include: {
       ...include,
+      suppliers: {
+        where: { isPreferred: true, supplier: { isActive: true } },
+        include: { supplier: true },
+        take: 1,
+      },
       movements: { take: 20, orderBy: { createdAt: "desc" } },
     },
   });
   if (!p) throw missing();
   return {
     ...view(p),
+    suppliers: undefined,
+    preferredSupplier: p.suppliers[0] ? supplierView(p.suppliers[0]) : null,
     movements: p.movements.map((m) => ({
       ...m,
       change: m.change.toNumber(),

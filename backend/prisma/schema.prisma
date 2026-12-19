@@ -36,6 +36,7 @@ model User {
 }
 
 model Store {
+  suppliers        Supplier[]
   products         Product[]
   movements        StockMovement[]
   id               String          @id @default(uuid()) @db.Uuid
@@ -123,6 +124,7 @@ enum StockReason {
 }
 
 model Product {
+  suppliers         SupplierProduct[]
   id                String            @id @default(uuid()) @db.Uuid
   storeId           String            @db.Uuid
   store             Store             @relation(fields: [storeId], references: [id])
@@ -161,4 +163,41 @@ model StockMovement {
   createdAt    DateTime    @default(now())
 
   @@index([productId, createdAt])
+}
+
+model Supplier {
+  id                  String            @id @default(uuid()) @db.Uuid
+  storeId             String            @db.Uuid
+  store               Store             @relation(fields: [storeId], references: [id])
+  name                String
+  nameNormalised      String
+  contactPerson       String?
+  phone               String
+  altPhone            String?
+  address             String?
+  panVatNumber        String?
+  defaultLeadTimeDays Int               @default(2)
+  notes               String?
+  isActive            Boolean           @default(true)
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+  products            SupplierProduct[]
+
+  @@unique([storeId, nameNormalised])
+}
+
+model SupplierProduct {
+  id            String   @id @default(uuid()) @db.Uuid
+  supplierId    String   @db.Uuid
+  productId     String   @db.Uuid
+  supplier      Supplier @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  product       Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  leadTimeDays  Int?
+  lastCostPaisa Int?
+  isPreferred   Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([supplierId, productId])
+  @@index([productId])
 }

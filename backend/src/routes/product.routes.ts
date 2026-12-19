@@ -1,3 +1,4 @@
+import { forProduct } from "../services/supplier.service.js";
 import { Router } from "express";
 import { z } from "zod";
 import { requireAuth, requireRole } from "../middleware/auth.middleware.js";
@@ -67,4 +68,12 @@ r.delete("/:id", async (req, res) => {
     kind: "DELETE",
   });
   res.status(204).end();
+});
+r.get("/:id/suppliers", async (req, res) => {
+  res.json({
+    suppliers: await forProduct(
+      res.locals.user.id,
+      z.uuid().parse(req.params.id),
+    ),
+  });
 });

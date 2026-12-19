@@ -1,3 +1,43 @@
+import { change, link } from "../src/services/supplier.service.js";
+async function seedSuppliers(storeId: string) {
+  const { ownerId } = await prisma.store.findUniqueOrThrow({
+    where: { id: storeId },
+  });
+  const demos: [string, string, number, string[]][] = [
+    ["Demo Rice Wholesale", "9800000101", 2, ["Rice", "Dal"]],
+    ["Demo Oil Distribution", "9800000102", 3, ["Oil"]],
+    [
+      "Demo General Wholesale",
+      "9800000103",
+      1,
+      ["Sugar", "Biscuits", "Noodles", "Tea", "Butter"],
+    ],
+  ];
+  for (const [name, phone, defaultLeadTimeDays, names] of demos) {
+    const existing = await prisma.supplier.findFirst({
+      where: { storeId, nameNormalised: name.toLowerCase() },
+    });
+    const supplier =
+      existing ??
+      (await change(ownerId, {
+        kind: "CREATE",
+        data: { name, phone, defaultLeadTimeDays },
+      }));
+    if (!supplier) continue;
+    const products = await prisma.product.findMany({
+      where: { storeId, name: { in: names } },
+      include: { suppliers: true },
+    });
+    for (const p of products) {
+      if (p.suppliers.some((l) => l.supplierId === supplier.id)) continue;
+      await link(ownerId, supplier.id, p.id, "LINK", {
+        isPreferred: !p.suppliers.some((l) => l.isPreferred),
+        leadTimeDays: p.name === "Dal" ? 3 : null,
+        lastCostPaisa: p.costPricePaisa,
+      });
+    }
+  }
+}
 import { defaultsFor } from "../src/services/shop.service.js";
 import { create } from "../src/services/product.service.js";
 import type { ProductUnit } from "../src/generated/prisma/client.js";
@@ -48,6 +88,7 @@ import { prisma } from "../src/lib/prisma.js";
 try {
   if (process.env.DEMO_STORE_ID) {
     await seedProducts(process.env.DEMO_STORE_ID);
+    await seedSuppliers(process.env.DEMO_STORE_ID);
   } else console.log(await seedAdmin());
 } catch (error) {
   console.error(
