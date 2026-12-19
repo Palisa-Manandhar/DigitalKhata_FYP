@@ -21,21 +21,25 @@ enum UserStatus {
 }
 
 model User {
-  movements    StockMovement[]
-  id           String          @id @default(uuid()) @db.Uuid
-  fullName     String
-  phone        String          @unique
-  email        String?         @unique
-  passwordHash String
-  role         Role
-  status       UserStatus      @default(ACTIVE)
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
-  store        Store?
-  audits       AuditLog[]
+  createdPurchases  Purchase[]      @relation("Created")
+  receivedPurchases Purchase[]      @relation("Received")
+  movements         StockMovement[]
+  id                String          @id @default(uuid()) @db.Uuid
+  fullName          String
+  phone             String          @unique
+  email             String?         @unique
+  passwordHash      String
+  role              Role
+  status            UserStatus      @default(ACTIVE)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  store             Store?
+  audits            AuditLog[]
 }
 
 model Store {
+  purchases        Purchase[]
+  purchaseSequence Int             @default(0)
   suppliers        Supplier[]
   products         Product[]
   movements        StockMovement[]
@@ -124,6 +128,7 @@ enum StockReason {
 }
 
 model Product {
+  purchaseItems     PurchaseItem[]
   suppliers         SupplierProduct[]
   id                String            @id @default(uuid()) @db.Uuid
   storeId           String            @db.Uuid
@@ -149,6 +154,8 @@ model Product {
 }
 
 model StockMovement {
+  purchaseId   String?     @db.Uuid
+  purchase     Purchase?   @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
   id           String      @id @default(uuid()) @db.Uuid
   storeId      String      @db.Uuid
   store        Store       @relation(fields: [storeId], references: [id])
@@ -162,10 +169,12 @@ model StockMovement {
   createdBy    User        @relation(fields: [createdById], references: [id])
   createdAt    DateTime    @default(now())
 
+  @@unique([purchaseId, productId])
   @@index([productId, createdAt])
 }
 
 model Supplier {
+  purchases           Purchase[]
   id                  String            @id @default(uuid()) @db.Uuid
   storeId             String            @db.Uuid
   store               Store             @relation(fields: [storeId], references: [id])
@@ -199,5 +208,56 @@ model SupplierProduct {
   updatedAt     DateTime @updatedAt
 
   @@unique([supplierId, productId])
+  @@index([productId])
+}
+
+enum PurchaseStatus {
+  DRAFT
+  ORDERED
+  RECEIVED
+  CANCELLED
+}
+
+model Purchase {
+  id                 String          @id @default(uuid()) @db.Uuid
+  storeId            String          @db.Uuid
+  store              Store           @relation(fields: [storeId], references: [id])
+  supplierId         String          @db.Uuid
+  supplier           Supplier        @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  purchaseNumber     String
+  status             PurchaseStatus  @default(DRAFT)
+  orderedAt          DateTime?
+  expectedAt         DateTime?
+  receivedAt         DateTime?
+  actualLeadTimeDays Int?
+  supplierBillNo     String?
+  note               String?
+  totalPaisa         BigInt
+  createdById        String          @db.Uuid
+  createdBy          User            @relation("Created", fields: [createdById], references: [id])
+  receivedById       String?         @db.Uuid
+  receivedBy         User?           @relation("Received", fields: [receivedById], references: [id])
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+  items              PurchaseItem[]
+  movements          StockMovement[]
+
+  @@unique([storeId, purchaseNumber])
+  @@index([storeId, status, createdAt])
+  @@index([supplierId, receivedAt])
+}
+
+model PurchaseItem {
+  id               String   @id @default(uuid()) @db.Uuid
+  purchaseId       String   @db.Uuid
+  purchase         Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  productId        String   @db.Uuid
+  product          Product  @relation(fields: [productId], references: [id], onDelete: Restrict)
+  orderedQuantity  Decimal  @db.Decimal(12, 3)
+  receivedQuantity Decimal? @db.Decimal(12, 3)
+  unitCostPaisa    Int
+  lineTotalPaisa   BigInt
+
+  @@unique([purchaseId, productId])
   @@index([productId])
 }
