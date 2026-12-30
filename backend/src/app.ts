@@ -1,5 +1,8 @@
+import { saleRoutes } from "./routes/sale.routes.js";
 import { purchaseRoutes, inventoryRoutes } from "./routes/purchase.routes.js";
 import { supplierRoutes } from "./routes/supplier.routes.js";
+import { customerRoutes } from "./routes/customer.routes.js";
+import { brandRoutes } from "./routes/brand.routes.js";
 import { productRoutes } from "./routes/product.routes.js";
 import express from "express";
 import cors from "cors";
@@ -16,7 +19,10 @@ app.use("/api", routes);
 app.use("/api/suppliers", supplierRoutes);
 app.use("/api/purchases", purchaseRoutes);
 app.use("/api/inventory", inventoryRoutes);
+app.use("/api/sales", saleRoutes);
 app.use("/api/products", productRoutes);
+app.use("/api/brands", brandRoutes);
+app.use("/api/customers", customerRoutes);
 app.use(/^\/api(?=\/(?:store|categories)(?:\/|$))/, shopRoutes);
 app.use((req, res) => {
   res

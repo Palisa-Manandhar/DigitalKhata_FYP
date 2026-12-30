@@ -1,3 +1,8 @@
+import {
+  productLabelSelect,
+  productLabel,
+  brandSelect,
+} from "./brand.service.js";
 import { Prisma, type Store } from "../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
 import { AppError } from "../utils/app-error.js";
@@ -15,7 +20,7 @@ type Tx = Prisma.TransactionClient;
 const include = {
   supplier: { select: { name: true, id: true, defaultLeadTimeDays: true } },
   items: {
-    include: { product: { select: { name: true, unit: true } } },
+    include: { product: { select: productLabelSelect } },
     orderBy: { product: { nameNormalised: "asc" } },
   },
 } as const;
@@ -32,6 +37,10 @@ function view(p: Full) {
     totalPaisa: Number(p.totalPaisa),
     items: p.items.map((i) => ({
       ...i,
+      // Historical lines without a snapshot still have their original live relation.
+      product: i.productSnapshot ?? productLabel(i.product),
+      hasProductSnapshot: i.productSnapshot !== null,
+      productSnapshot: undefined,
       orderedQuantity: i.orderedQuantity.toNumber(),
       receivedQuantity: i.receivedQuantity?.toNumber() ?? null,
       lineTotalPaisa: Number(i.lineTotalPaisa),
@@ -113,7 +122,10 @@ async function prepare(
   await tx.$queryRaw`SELECT id FROM "Product" WHERE "storeId"=${s.id}::uuid AND id IN (${Prisma.join(ids.map((id) => Prisma.sql`${id}::uuid`))}) ORDER BY id FOR UPDATE`;
   const products = await tx.product.findMany({
     where: { storeId: s.id, id: { in: ids }, isActive: true },
-    include: { suppliers: { where: { supplierId } } },
+    include: {
+      brand: { select: brandSelect },
+      suppliers: { where: { supplierId } },
+    },
   });
   if (products.length !== items.length)
     throw invalid("Choose active products from your shop, once each");
@@ -131,6 +143,7 @@ async function prepare(
     );
     return {
       productId,
+      productSnapshot: productLabel(p),
       orderedQuantity: quantity,
       unitCostPaisa,
       lineTotalPaisa: money(quantity, unitCostPaisa),
@@ -313,12 +326,14 @@ export function receive(owner: string, id: string, input: Receive) {
       if (!updated.count) throw conflict("Stock limit exceeded");
       const product = await tx.product.findUniqueOrThrow({
         where: { id: productId, storeId: s.id },
+        include: { brand: { select: brandSelect } },
       });
       await tx.stockMovement.create({
         data: {
           productId,
           storeId: s.id,
           purchaseId: id,
+          productSnapshot: productLabel(product),
           createdById: owner,
           reason: "PURCHASE",
           change: q,

@@ -205,7 +205,7 @@ class _LinkState extends ConsumerState<LinkProductSheet> {
                 data: (data) => results(data.total, [
                   for (final p in data.items)
                     ListTile(
-                      title: Text('${p.name} · ${p.label}'),
+                      title: Text('${p.displayName} · ${p.label}'),
                       onTap: () => setState(() {
                         product = p;
                         link = supplier!.products
@@ -243,7 +243,7 @@ class _LinkState extends ConsumerState<LinkProductSheet> {
             spacing: 14,
             children: [
               Text(
-                widget.product?.name ?? widget.supplier!.name,
+                widget.product?.displayName ?? widget.supplier!.name,
                 style: const TextStyle(
                   fontSize: 21,
                   fontWeight: FontWeight.bold,
@@ -256,7 +256,7 @@ class _LinkState extends ConsumerState<LinkProductSheet> {
                 Text(
                   widget.product != null
                       ? supplier!.name
-                      : product?.name ?? link!.name,
+                      : product?.displayName ?? link!.name,
                   style: const TextStyle(fontSize: 18, color: tealDark),
                 ),
                 SwitchListTile(

@@ -29,7 +29,7 @@ class ProductRow extends StatelessWidget {
                   spacing: 4,
                   children: [
                     Text(
-                      p.name,
+                      p.displayName,
                       style: TextStyle(
                         color: p.active ? navy : muted,
                         fontWeight: FontWeight.w600,
@@ -37,7 +37,7 @@ class ProductRow extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${p.category ?? "Uncategorised"} · ${formatMoney(p.price)} / ${p.label}',
+                      '${p.classification} · ${formatMoney(p.price)} / ${p.label}',
                       style: const TextStyle(color: muted, fontSize: 13),
                     ),
                     if (!p.active)

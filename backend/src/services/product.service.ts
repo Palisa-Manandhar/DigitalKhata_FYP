@@ -1,3 +1,4 @@
+import { brandSelect, productLabel } from "./brand.service.js";
 import { supplierView } from "./supplier.service.js";
 import {
   Prisma,
@@ -15,13 +16,17 @@ import type {
   Query,
 } from "../validators/product.validator.js";
 type Tx = Prisma.TransactionClient;
-const include = { category: { select: { id: true, name: true } } } as const;
+const include = {
+  brand: { select: brandSelect },
+  category: { select: { id: true, name: true } },
+} as const;
 const missing = () => new AppError(404, "NOT_FOUND", "Product not found");
 function view(p: Product) {
   const stockQuantity = p.stockQuantity.toNumber(),
     lowStockLevel = p.lowStockLevel.toNumber();
   return {
     ...p,
+    packSize: p.packSize?.toNumber() ?? null,
     stockQuantity,
     lowStockLevel,
     stockStatus:
@@ -39,6 +44,7 @@ export async function list(owner: string, q: Query) {
   const where: Prisma.ProductWhereInput = {
     storeId,
     categoryId: q.categoryId,
+    brandId: q.brandId === "UNBRANDED" ? null : q.brandId,
     isActive: q.status === "ALL" ? undefined : q.status === "ACTIVE",
     stockQuantity:
       q.stockStatus === "OUT"
@@ -52,6 +58,9 @@ export async function list(owner: string, q: Query) {
       ? [
           { nameNormalised: { contains: search.toLowerCase() } },
           { sku: { contains: search, mode: "insensitive" } },
+          { variant: { contains: search, mode: "insensitive" } },
+          { category: { normalizedName: { contains: search.toLowerCase() } } },
+          { brand: { nameNormalised: { contains: search.toLowerCase() } } },
         ]
       : undefined,
   };
@@ -137,7 +146,19 @@ export function check(unit: string, ...values: number[]) {
   )
     throw new AppError(400, "WHOLE_ONLY", "Use whole numbers for this unit");
 }
-async function fields(tx: Tx, s: Store, data: Edit) {
+async function fields(
+  tx: Tx,
+  s: Store,
+  data: Edit,
+  currentBrand?: string | null,
+) {
+  if (data.brandId && data.brandId !== currentBrand) {
+    // Hold the active assignment check through commit, including concurrent hides.
+    const rows = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "Brand"
+      WHERE id=${data.brandId}::uuid AND "storeId"=${s.id}::uuid AND "isActive" FOR SHARE`;
+    if (!rows.length)
+      throw new AppError(400, "BRAND", "Choose an active brand from your shop");
+  }
   if (
     data.categoryId &&
     !(await tx.category.findUnique({
@@ -158,7 +179,7 @@ async function write<T>(owner: string, fn: (tx: Tx, s: Store) => Promise<T>) {
         throw new AppError(
           409,
           "DUPLICATE",
-          "This name and unit or code is already used",
+          "This product combination or code is already used",
         );
       if (e.code === "P2003")
         throw new AppError(
@@ -173,7 +194,7 @@ async function write<T>(owner: string, fn: (tx: Tx, s: Store) => Promise<T>) {
 function record(
   tx: Tx,
   s: Store,
-  p: Product,
+  p: Prisma.ProductGetPayload<{ include: typeof include }>,
   change: number,
   reason: StockReason,
   note?: string | null,
@@ -182,6 +203,7 @@ function record(
     data: {
       storeId: s.id,
       productId: p.id,
+      productSnapshot: productLabel(p),
       createdById: s.ownerId,
       change,
       balanceAfter: p.stockQuantity,
@@ -223,23 +245,24 @@ export function change(owner: string, id: string, a: Action) {
     const old = await tx.product.findUnique({ where });
     if (!old) throw missing();
     let p;
-    if (a.kind === "DELETE") {
+    const changingUnit =
+      a.kind === "UPDATE" &&
+      a.data.unit !== undefined &&
+      a.data.unit !== old.unit;
+    if (a.kind === "DELETE" || changingUnit) {
+      const historyMessage = changingUnit
+        ? "Keep the selling unit for products with history. Create a separate product for a new selling unit."
+        : "This product has history, so it can only be deactivated.";
       if (await tx.purchaseItem.findFirst({ where: { productId: id } }))
-        throw new AppError(
-          409,
-          "HISTORY",
-          "This product has history, so it can only be deactivated.",
-        );
+        throw new AppError(409, "HISTORY", historyMessage);
       if (
         await tx.stockMovement.findFirst({
           where: { productId: id, reason: { not: "OPENING" } },
         })
       )
-        throw new AppError(
-          409,
-          "HISTORY",
-          "This product has history, so it can only be deactivated.",
-        );
+        throw new AppError(409, "HISTORY", historyMessage);
+    }
+    if (a.kind === "DELETE") {
       p = await tx.product.delete({ where, include });
     } else if (a.kind === "ADJUST") {
       const { quantity, type, note, reason } = a.data;
@@ -287,7 +310,7 @@ export function change(owner: string, id: string, a: Action) {
         where,
         data:
           a.kind === "UPDATE"
-            ? await fields(tx, s, a.data)
+            ? await fields(tx, s, a.data, old.brandId)
             : { isActive: a.kind === "REACTIVATE" },
         include,
       });

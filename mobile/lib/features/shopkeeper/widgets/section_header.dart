@@ -47,6 +47,12 @@ class SectionHeader extends StatelessWidget {
         TextButton(
           onPressed: () => link == 'Stock'
               ? context.go('/shopkeeper/stock')
+              : link == 'All sales'
+              ? context.go('/shopkeeper/sales')
+              : link == 'All udhaar'
+              ? context.go('/shopkeeper/udhaar')
+              : link == 'Reports'
+              ? context.push('/shop/performance')
               : notifyShop(context),
           style: TextButton.styleFrom(
             foregroundColor: teal,

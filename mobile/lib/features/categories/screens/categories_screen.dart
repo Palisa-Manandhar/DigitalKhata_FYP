@@ -4,6 +4,7 @@ import 'package:digital_khata/core/api/api_exception.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/category.dart';
+import '../../products/providers/product_detail_provider.dart';
 import '../providers/category_provider.dart';
 import '../widgets/category_name_sheet.dart';
 import '../../shop/widgets/shop_states.dart';
@@ -17,7 +18,8 @@ class CategoriesScreen extends ConsumerStatefulWidget {
 class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
   bool busy = false;
   void done(String message) {
-    ref.invalidate(categoriesProvider);
+    refreshStock(ref);
+    ref.invalidate(productDetailProvider);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));

@@ -24,13 +24,17 @@ class RestockList extends ConsumerWidget {
       children: [
         Text(
           item.name,
-          maxLines: 1,
+          maxLines: 3,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
             color: navy,
           ),
+        ),
+        Text(
+          item.classification,
+          style: const TextStyle(color: muted, fontSize: 12),
         ),
         Text(
           empty

@@ -3,6 +3,7 @@ import 'package:digital_khata/core/theme/app_colors.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../auth/widgets/role_home.dart';
+import '../../customers/screens/customers_screen.dart';
 import '../../auth/models/user.dart';
 
 class MoreScreen extends StatelessWidget {
@@ -16,12 +17,14 @@ class MoreScreen extends StatelessWidget {
           ('Shop profile', Icons.storefront_outlined, '/shop/profile'),
           ('Suppliers', Icons.local_shipping_outlined, '/shop/suppliers'),
           ('Categories', Icons.category_outlined, '/shop/categories'),
+          ('Customers', Icons.people_outline, CustomersScreen.path),
+          ('Manage brands', Icons.sell_outlined, '/shop/brands'),
         ]) ...[
           ListTile(
             tileColor: white,
-            contentPadding: const EdgeInsets.symmetric(
+            contentPadding: EdgeInsets.symmetric(
               horizontal: 20,
-              vertical: 8,
+              vertical: MediaQuery.textScalerOf(context).scale(16) > 20 ? 0 : 8,
             ),
             leading: Icon(item.$2, color: tealDark),
             title: Text(

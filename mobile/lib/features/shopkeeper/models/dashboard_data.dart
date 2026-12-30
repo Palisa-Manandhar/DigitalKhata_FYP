@@ -4,6 +4,7 @@ class DashboardData {
     this.today = 0,
     this.yesterday = 0,
     this.bills = 0,
+    this.customers = 0,
     this.owed = 0,
     this.late = 0,
     this.lateCustomers = 0,
@@ -13,7 +14,14 @@ class DashboardData {
     this.week = const [],
     this.recent = const [],
   });
-  final int today, yesterday, bills, owed, late, lateCustomers, lowStock;
+  final int today,
+      yesterday,
+      bills,
+      customers,
+      owed,
+      late,
+      lateCustomers,
+      lowStock;
   final List<CollectItem> collect;
   final List<RestockItem> restock;
   final List<DaySales> week;
@@ -43,8 +51,9 @@ class RestockItem {
     this.productId,
     this.order,
     this.hasSupplier,
+    this.classification,
   );
-  final String name, unit;
+  final String name, unit, classification;
   final num remaining, order;
   final String productId;
   final bool hasSupplier;

@@ -1,3 +1,4 @@
+import { productLabelSelect, productLabel } from "./brand.service.js";
 import {
   Prisma,
   type Store,
@@ -82,7 +83,16 @@ export async function detail(owner: string, id: string) {
         select: { actualLeadTimeDays: true },
       },
       products: {
-        include: { product: true },
+        include: {
+          product: {
+            select: {
+              ...productLabelSelect,
+              stockQuantity: true,
+              isActive: true,
+              costPricePaisa: true,
+            },
+          },
+        },
         orderBy: { product: { nameNormalised: "asc" } },
       },
     },
@@ -96,8 +106,7 @@ export async function detail(owner: string, id: string) {
     productCount: s.products.length,
     products: s.products.map(({ product, ...l }) => ({
       ...l,
-      name: product.name,
-      unit: product.unit,
+      ...productLabel(product),
       stockQuantity: product.stockQuantity.toNumber(),
       isActive: product.isActive,
       productCostPaisa: product.costPricePaisa,

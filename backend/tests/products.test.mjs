@@ -42,6 +42,13 @@ beforeAll(async () => {
   a = await register("9800090101");
   b = await register("9800090102");
   c = await register("9800090103", "CUSTOMER");
+  base.categoryId = (
+    await api
+      .post("/api/categories")
+      .auth(a.token, { type: "bearer" })
+      .send({ name: "Other" })
+      .expect(201)
+  ).body.category.id;
   cat = (
     await api
       .post("/api/categories")
@@ -71,6 +78,8 @@ test("duplicate normalized name and duplicate sku", async () => {
   await call("post", "", { ...base, name: "New rice" }).expect(409);
 });
 test.each([
+  { categoryId: null },
+  { categoryId: undefined },
   { sellingPricePaisa: 0 },
   { sellingPricePaisa: 100000001 },
   { sellingPricePaisa: 1.2 },
@@ -104,6 +113,7 @@ test("search, filters, summary, sorting and pagination", async () => {
     [{ search: "iNE" }, [rice]],
     [{ search: "Ce0" }, [rice]],
     [{ categoryId: cat }, [rice]],
+    [{ search: "FoOD" }, [rice]],
     [{ stockStatus: "OUT" }, [oil]],
     [{ stockStatus: "LOW" }, [rice]],
     [{ stockStatus: "IN_STOCK" }, [tea]],

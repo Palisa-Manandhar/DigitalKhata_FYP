@@ -151,13 +151,13 @@ class _Picker extends ConsumerState<AddItemSheet> {
                                 for (final p in data.items)
                                   if (!linked.any((l) => l.productId == p.id))
                                     ListTile(
-                                      title: Text(p.name),
+                                      title: Text(p.displayName),
                                       subtitle: Text(p.label),
                                       onTap: () => Navigator.pop(
                                         context,
                                         DraftLine(
                                           p.id,
-                                          p.name,
+                                          p.displayName,
                                           p.unit,
                                           links[p.id]?.cost ?? p.cost ?? 0,
                                         ),

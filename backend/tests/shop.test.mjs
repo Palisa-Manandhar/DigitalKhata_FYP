@@ -62,6 +62,25 @@ test("complete, edit and restore updated store through login and me", async () =
     .send({ phone: a.user.phone, password: base.password })
     .expect(200);
   const me = await send(a, "get", "/api/auth/me").expect(200);
+  for (const session of [a, login.body]) {
+    const response = await send(
+      session,
+      "get",
+      "/api/inventory/low-stock",
+    ).expect(200);
+    expect(response.body).toEqual({ groups: [] });
+  }
+  const inventory = await send(
+    login.body,
+    "get",
+    "/api/inventory/summary",
+  ).expect(200);
+  expect(inventory.body).toMatchObject({
+    activeProducts: 0,
+    lowCount: 0,
+    outCount: 0,
+    stockValueAtCostPaisa: 0,
+  });
   for (const r of [login, me])
     expect(r.body.user).toMatchObject({
       profileCompleted: true,

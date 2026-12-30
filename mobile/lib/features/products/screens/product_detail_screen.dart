@@ -47,7 +47,9 @@ class ProductDetailScreen extends ConsumerWidget {
           ),
         ) ??
         false;
-    if (key == 'delete' && !await ask('Delete ${p.name}?', 'Delete')) return;
+    if (key == 'delete' && !await ask('Delete ${p.displayName}?', 'Delete')) {
+      return;
+    }
     if (!context.mounted) return;
     try {
       await ref.read(productsProvider).action(id, key);
@@ -113,7 +115,7 @@ class ProductDetailScreen extends ConsumerWidget {
                 spacing: 12,
                 children: [
                   Text(
-                    p.name,
+                    p.displayName,
                     style: const TextStyle(
                       fontSize: 26,
                       fontWeight: FontWeight.bold,
@@ -121,8 +123,9 @@ class ProductDetailScreen extends ConsumerWidget {
                     ),
                   ),
                   Text(
-                    '${p.category ?? "Uncategorised"} · ${formatMoney(p.price)} / ${p.label}',
+                    '${p.classification} · ${formatMoney(p.price)} / ${p.label}',
                   ),
+                  if (p.brand?.active == false) const Text('Inactive brand'),
                   if (p.sku != null) Text('Code: ${p.sku}'),
                   if (!p.active) const Text('Hidden from sales'),
                   Text(
@@ -196,7 +199,11 @@ class ProductDetailScreen extends ConsumerWidget {
                 subtitle: Text(
                   [
                     DateFormat('d MMM yyyy, h:mm a').format(m.date),
-                    'Balance: ${p.amount(m.balance)}',
+                    if (m.snapshotName == null)
+                      'Earlier entry · current product details'
+                    else if (m.snapshotName != p.displayName)
+                      'Recorded as: ${m.snapshotName}',
+                    'Balance: ${quantityText(m.balance)} ${unitLabel(m.snapshotUnit ?? p.unit, m.balance)}',
                     if (m.note != null) m.note!,
                   ].join('\n'),
                 ),

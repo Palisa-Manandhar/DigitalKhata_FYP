@@ -1,3 +1,6 @@
+import '../../../core/api/api_exception.dart';
+import '../../auth/models/user.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:digital_khata/core/theme/app_colors.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,7 +23,9 @@ class ShopkeeperHomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final user = ref.watch(authProvider).user;
-    if (user == null) return const SizedBox.shrink();
+    if (user == null || user.role != Role.owner || !user.profileCompleted) {
+      return const SizedBox.shrink();
+    }
     final result = ref.watch(dashboardProvider);
     return SafeArea(
       bottom: false,
@@ -55,9 +60,14 @@ class ShopkeeperHomeScreen extends ConsumerWidget {
                       child: Column(
                         spacing: 16,
                         children: [
-                          const Text(
-                            'We couldn’t load your shop summary. Please try again.',
-                          ),
+                          Text(switch (error) {
+                            ApiException(rejected: true) => 'Your session is no longer valid. Please log in again.',
+                            ApiException(status: null) => 'Cannot reach the server. Check your connection and try again.',
+                            ApiException(status: 404) =>
+                              'Shop not found. Please check your shop profile.',
+                            ApiException() => 'The server could not load your shop summary. Please try again.',
+                            _ => 'We couldn’t load your shop summary. Please try again.',
+                          }),
                           FilledButton(
                             onPressed: () => ref.invalidate(dashboardProvider),
                             child: const Text('Try again'),

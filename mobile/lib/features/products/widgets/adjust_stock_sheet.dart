@@ -94,7 +94,7 @@ class _AdjustState extends ConsumerState<AdjustStockSheet> {
             spacing: 16,
             children: [
               Text(
-                p.name,
+                p.displayName,
                 style: const TextStyle(
                   color: navy,
                   fontSize: 21,

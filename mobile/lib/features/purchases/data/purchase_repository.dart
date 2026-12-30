@@ -1,3 +1,4 @@
+import '../../products/models/product_display.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_exception.dart';
 import '../models/purchase.dart';
@@ -58,7 +59,7 @@ class PurchaseRepository {
     );
     return (
       drafts: [for (final p in j['purchases']) Purchase.fromJson(p)],
-      missing: [for (final p in j['needsSupplier']) p['name'] as String],
+      missing: [for (final p in j['needsSupplier']) productDisplayName(p)],
     );
   }
 }

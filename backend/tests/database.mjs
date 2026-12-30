@@ -25,10 +25,13 @@ beforeAll(async () => {
   await prisma.auditLog.deleteMany();
   await prisma.supplierProduct.deleteMany();
   await prisma.stockMovement.deleteMany();
+  await prisma.sale.deleteMany();
   await prisma.purchase.deleteMany();
   await prisma.supplier.deleteMany();
   await prisma.product.deleteMany();
+  await prisma.brand.deleteMany();
   await prisma.category.deleteMany();
+  await prisma.customer.deleteMany();
   await prisma.store.deleteMany();
   await prisma.user.deleteMany();
 });

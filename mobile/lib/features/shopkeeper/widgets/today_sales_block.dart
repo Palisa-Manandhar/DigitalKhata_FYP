@@ -43,18 +43,20 @@ class TodaySalesBlock extends StatelessWidget {
         ),
         Text.rich(
           TextSpan(
-            text: '${data.bills} bills so far · ',
+            text:
+                '${data.bills} ${data.bills == 1 ? 'transaction' : 'transactions'} · ${data.customers} ${data.customers == 1 ? 'customer' : 'customers'}${data.today == 0 && data.yesterday == 0 ? '' : ' · '}',
             children: [
-              TextSpan(
-                text: diff == 0
-                    ? 'Same as yesterday'
-                    : '${formatMoney(diff.abs()).replaceAll(' ', '\u00a0')} ${diff > 0 ? 'more' : 'less'} than yesterday',
-                style: TextStyle(
-                  color: diff > 0 ? greenText : muted,
-                  fontWeight: FontWeight.w600,
-                  fontFeatures: figures.fontFeatures,
+              if (data.today != 0 || data.yesterday != 0)
+                TextSpan(
+                  text: diff == 0
+                      ? 'Same as yesterday'
+                      : '${formatMoney(diff.abs()).replaceAll(' ', '\u00a0')} ${diff > 0 ? 'more' : 'less'} than yesterday',
+                  style: TextStyle(
+                    color: diff > 0 ? greenText : muted,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: figures.fontFeatures,
+                  ),
                 ),
-              ),
             ],
           ),
           style: const TextStyle(fontSize: 13, height: 1.5, color: muted),

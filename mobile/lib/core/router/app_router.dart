@@ -13,7 +13,9 @@ import '../../features/auth/screens/login_screen.dart';
 import '../../features/auth/screens/register_screen.dart';
 import '../../features/shopkeeper/screens/shopkeeper_home_screen.dart';
 import '../../features/shopkeeper/screens/shopkeeper_shell.dart';
-import '../../features/shopkeeper/screens/placeholder_tab_screen.dart';
+import '../../features/sales/ledger_screen.dart';
+import '../../features/sales/performance_screen.dart';
+import '../../features/sales/checkout_screen.dart';
 import '../../features/shopkeeper/screens/more_screen.dart';
 import '../../features/customer/screens/customer_home_screen.dart';
 import '../../features/admin/screens/admin_home_screen.dart';
@@ -21,6 +23,10 @@ import '../../features/shop/screens/shop_setup_screen.dart';
 import '../../features/shop/screens/shop_profile_screen.dart';
 import '../../features/shop/screens/edit_shop_profile_screen.dart';
 import '../../features/categories/screens/categories_screen.dart';
+
+import '../../features/customers/customer_routes.dart';
+import '../../features/brands/screens/brands_screen.dart';
+import '../../features/brands/screens/brand_detail_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
@@ -63,6 +69,39 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/shop/suppliers',
         builder: (context, state) => const SuppliersScreen(),
       ),
+      customerRoutes,
+      GoRoute(
+        path: '/shop/performance',
+        builder: (_, _) => const PerformanceScreen(),
+      ),
+      GoRoute(
+        path: '/shop/checkout',
+        builder: (_, _) => const CheckoutScreen(),
+      ),
+      GoRoute(
+        path: '/shop/credit',
+        builder: (_, _) => const CheckoutScreen(credit: true),
+      ),
+      GoRoute(
+        path: '/shop/ledger/:id',
+        builder: (_, s) =>
+            LedgerScreen(credit: true, customerId: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/shop/receipt/:id',
+        builder: (_, s) => ReceiptScreen(s.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/shop/brands',
+        builder: (context, state) => const BrandsScreen(),
+        routes: [
+          GoRoute(
+            path: ':id',
+            builder: (context, state) =>
+                BrandDetailScreen(state.pathParameters['id']!),
+          ),
+        ],
+      ),
       GoRoute(
         path: '/shop/categories',
         builder: (context, state) => const CategoriesScreen(),
@@ -102,7 +141,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   path: '/shopkeeper/${name.toLowerCase()}',
                   builder: (context, state) => name == 'Stock'
                       ? const StockScreen()
-                      : PlaceholderTabScreen(name),
+                      : LedgerScreen(credit: name == 'Udhaar'),
                 ),
               ],
             ),
@@ -127,6 +166,13 @@ final routerProvider = Provider<GoRouter>((ref) {
     ],
   );
   ref.listen(authProvider, (prev, next) {
+    // A different signed-in owner must never inherit a previous owner's open form.
+    if (prev?.user != null &&
+        next.user != null &&
+        prev?.user?.id != next.user?.id) {
+      router.go(next.user!.role.path);
+      return;
+    }
     if (prev?.status == AuthStatus.unknown || prev?.status == next.status) {
       return;
     }

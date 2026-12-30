@@ -1,6 +1,8 @@
+import { brandSelect, productLabel } from "./brand.service.js";
 import { Prisma } from "../generated/prisma/client.js";
 import { prisma } from "../lib/prisma.js";
 import { profile } from "./shop.service.js";
+import type { LowFilters } from "../validators/product.validator.js";
 import { effectiveLeadTime } from "./leadTime.js";
 // Phase 10 will replace this temporary rule with the reorder point calculation.
 export function suggestedQuantity(
@@ -17,15 +19,26 @@ export async function lowRows(
   db: Prisma.TransactionClient,
   storeId: string,
   ids?: string[],
+  filter: LowFilters = {},
 ) {
   const products = await db.product.findMany({
     where: {
       storeId,
       isActive: true,
+      categoryId: filter.categoryId,
+      brandId: filter.brandId === "UNBRANDED" ? null : filter.brandId,
       id: ids ? { in: ids } : undefined,
-      stockQuantity: { lte: db.product.fields.lowStockLevel },
+      stockQuantity:
+        filter.stockStatus === "OUT"
+          ? 0
+          : {
+              gt: filter.stockStatus === "LOW" ? 0 : undefined,
+              lte: db.product.fields.lowStockLevel,
+            },
     },
     include: {
+      brand: { select: brandSelect },
+      category: { select: { id: true, name: true } },
       suppliers: {
         where: { isPreferred: true, supplier: { isActive: true, storeId } },
         include: { supplier: true },
@@ -46,8 +59,9 @@ export async function lowRows(
     );
     return {
       productId: p.id,
-      name: p.name,
-      unit: p.unit,
+      ...productLabel(p),
+      categoryId: p.categoryId,
+      category: p.category,
       stockQuantity: p.stockQuantity.toNumber(),
       lowStockLevel: p.lowStockLevel.toNumber(),
       onOrder: incoming.toNumber(),
@@ -65,9 +79,9 @@ export async function lowRows(
     };
   });
 }
-export async function lowStock(owner: string) {
+export async function lowStock(owner: string, filter: LowFilters) {
   const s = await profile(owner);
-  const rows = await lowRows(prisma, s.id);
+  const rows = await lowRows(prisma, s.id, undefined, filter);
   const groups = new Map<string | null, typeof rows>();
   for (const row of rows) {
     if (!groups.has(row.supplierId)) groups.set(row.supplierId, []);

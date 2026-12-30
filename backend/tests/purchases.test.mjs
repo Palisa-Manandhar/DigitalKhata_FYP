@@ -53,11 +53,15 @@ beforeAll(async () => {
     ).body.supplier.id;
   s = await supplier("Rice House");
   t = await supplier("Oil House");
+  const categoryId = (
+    await send("post", "/api/categories", { name: "Food" }).expect(201)
+  ).body.category.id;
   const product = async (name, unit) =>
     (
       await send("post", "/api/products", {
         name,
         unit,
+        categoryId,
         openingStock: 1,
         lowStockLevel: 5,
         sellingPricePaisa: 2000,

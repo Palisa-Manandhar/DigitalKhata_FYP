@@ -1,3 +1,4 @@
+import '../../products/models/product_display.dart';
 import '../../../core/utils/nepali_date.dart';
 
 String shortDate(DateTime date) => nepaliDate(date).split(', ').last;
@@ -39,7 +40,9 @@ class PurchaseItem {
   PurchaseItem.fromJson(Map<String, dynamic> j)
     : id = j['id'],
       productId = j['productId'],
-      name = j['product']['name'],
+      name =
+          productDisplayName(j['product']) +
+          (j['hasProductSnapshot'] == false ? ' (current label)' : ''),
       unit = j['product']['unit'],
       ordered = j['orderedQuantity'],
       received = j['receivedQuantity'],

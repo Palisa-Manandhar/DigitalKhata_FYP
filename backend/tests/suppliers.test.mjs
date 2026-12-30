@@ -28,12 +28,20 @@ beforeAll(async () => {
   a = await account("9800090201");
   b = await account("9800090202");
   c = await account("9800090203", "CUSTOMER");
+  const categoryId = (
+    await api
+      .post("/api/categories")
+      .auth(a.token, { type: "bearer" })
+      .send({ name: "Food" })
+      .expect(201)
+  ).body.category.id;
   p = (
     await api
       .post("/api/products")
       .auth(a.token, { type: "bearer" })
       .send({
         name: "Oil",
+        categoryId,
         unit: "ML",
         openingStock: 1.5,
         sellingPricePaisa: 100,

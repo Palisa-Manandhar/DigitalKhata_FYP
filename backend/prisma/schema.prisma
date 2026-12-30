@@ -21,6 +21,7 @@ enum UserStatus {
 }
 
 model User {
+  customerRecords Customer[]
   createdPurchases  Purchase[]      @relation("Created")
   receivedPurchases Purchase[]      @relation("Received")
   movements         StockMovement[]
@@ -38,9 +39,12 @@ model User {
 }
 
 model Store {
+  sales Sale[]
+  customers Customer[]
   purchases        Purchase[]
   purchaseSequence Int             @default(0)
   suppliers        Supplier[]
+  brands           Brand[]
   products         Product[]
   movements        StockMovement[]
   id               String          @id @default(uuid()) @db.Uuid
@@ -75,6 +79,31 @@ enum ShopType {
   OTHER
 }
 
+// A shop contact is independent of login. Only a verified future link may set userId.
+model Customer {
+  sales Sale[]
+  @@unique([storeId,id])
+  id              String   @id @default(uuid()) @db.Uuid
+  storeId         String   @db.Uuid
+  store           Store    @relation(fields: [storeId], references: [id], onDelete: Restrict)
+  userId          String?  @db.Uuid
+  user            User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  fullName        String
+  phone           String
+  normalizedPhone String
+  address         String?
+  email           String?
+  notes           String?
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([storeId, normalizedPhone])
+  @@unique([storeId, userId])
+  @@index([storeId, isActive, fullName, id])
+  @@index([userId])
+}
+
 model Category {
   products       Product[]
   id             String    @id @default(uuid()) @db.Uuid
@@ -86,6 +115,7 @@ model Category {
   updatedAt      DateTime  @updatedAt
 
   @@unique([storeId, normalizedName])
+  @@unique([storeId, id])
 }
 
 model AuditLog {
@@ -127,14 +157,36 @@ enum StockReason {
   SALE
 }
 
+model Brand {
+  id             String    @id @default(uuid()) @db.Uuid
+  storeId        String    @db.Uuid
+  store          Store     @relation(fields: [storeId], references: [id])
+  name           String
+  nameNormalised String
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  products       Product[]
+
+  @@unique([storeId, nameNormalised])
+  @@unique([storeId, id])
+  @@index([storeId, isActive, nameNormalised])
+}
+
 model Product {
+  saleItems SaleItem[]
+  brandId           String?           @db.Uuid
+  brand             Brand?            @relation(fields: [storeId, brandId], references: [storeId, id], onDelete: Restrict)
+  variant           String?
+  packSize          Decimal?          @db.Decimal(12, 3)
+  packUnit          ProductUnit?
   purchaseItems     PurchaseItem[]
   suppliers         SupplierProduct[]
   id                String            @id @default(uuid()) @db.Uuid
   storeId           String            @db.Uuid
   store             Store             @relation(fields: [storeId], references: [id])
   categoryId        String?           @db.Uuid
-  category          Category?         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  category          Category?         @relation(fields: [storeId, categoryId], references: [storeId, id], onDelete: Restrict)
   name              String
   nameNormalised    String
   unit              ProductUnit
@@ -148,12 +200,18 @@ model Product {
   updatedAt         DateTime          @updatedAt
   movements         StockMovement[]
 
-  @@unique([storeId, nameNormalised, unit])
   @@unique([storeId, sku])
+  // Product_identity_key uses an expression and NULLS NOT DISTINCT in SQL.
+  @@index([storeId, brandId])
+  @@index([storeId, categoryId, brandId])
   @@index([storeId, isActive, stockQuantity])
 }
 
 model StockMovement {
+  saleId String? @db.Uuid
+  sale Sale? @relation(fields:[saleId], references:[id], onDelete:Restrict)
+  @@unique([saleId,productId])
+  productSnapshot Json?
   purchaseId   String?     @db.Uuid
   purchase     Purchase?   @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
   id           String      @id @default(uuid()) @db.Uuid
@@ -248,6 +306,7 @@ model Purchase {
 }
 
 model PurchaseItem {
+  productSnapshot Json?
   id               String   @id @default(uuid()) @db.Uuid
   purchaseId       String   @db.Uuid
   purchase         Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
@@ -260,4 +319,54 @@ model PurchaseItem {
 
   @@unique([purchaseId, productId])
   @@index([productId])
+}
+
+model Sale {
+  id String @id @default(uuid()) @db.Uuid
+  storeId String @db.Uuid
+  store Store @relation(fields:[storeId],references:[id])
+  customerId String? @db.Uuid
+  customer Customer? @relation(fields:[storeId,customerId], references:[storeId,id], onDelete:Restrict)
+  requestId String
+  payload String
+  totalPaisa BigInt
+  balancePaisa BigInt
+  dueDate DateTime? @db.Date
+  createdAt DateTime @default(now())
+  items SaleItem[]
+  payments SalePayment[]
+  movements StockMovement[]
+  @@unique([storeId,requestId])
+  @@index([storeId,createdAt])
+  @@index([storeId,customerId,dueDate])
+}
+
+model SaleItem {
+  saleId String @db.Uuid
+  sale Sale @relation(fields:[saleId],references:[id],onDelete:Cascade)
+  productId String @db.Uuid
+  product Product @relation(fields:[productId],references:[id],onDelete:Restrict)
+  productSnapshot Json
+  quantity Decimal @db.Decimal(12,3)
+  pricePaisa Int
+  lineTotalPaisa BigInt
+  @@id([saleId,productId])
+}
+
+enum PaymentMethod {
+  CASH
+  DIGITAL
+}
+
+model SalePayment {
+  id String @id @default(uuid()) @db.Uuid
+  saleId String @db.Uuid
+  sale Sale @relation(fields:[saleId],references:[id],onDelete:Cascade)
+  requestId String
+  method PaymentMethod
+  amountPaisa BigInt
+  tenderedPaisa BigInt
+  initial Boolean @default(false)
+  createdAt DateTime @default(now())
+  @@unique([saleId,requestId])
 }

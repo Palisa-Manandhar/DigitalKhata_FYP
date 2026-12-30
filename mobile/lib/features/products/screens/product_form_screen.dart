@@ -2,6 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:digital_khata/core/theme/app_colors.dart';
 
 import '../models/product.dart';
+import '../models/product_display.dart';
+import '../../brands/models/brand.dart';
+import '../../brands/screens/brands_screen.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -25,6 +28,8 @@ class _FormState extends ConsumerState<ProductFormScreen> {
   final form = GlobalKey<FormState>();
   Product? get p => widget.product;
   late String unit = p?.unit ?? 'PIECE', category = p?.categoryId ?? '';
+  late Brand? brand = p?.brand;
+  late String packUnit = p?.packUnit ?? '';
   late final fields = <String, TextEditingController>{
     'name': TextEditingController(text: p?.name),
     'price': TextEditingController(
@@ -37,6 +42,10 @@ class _FormState extends ConsumerState<ProductFormScreen> {
       text: p == null ? '' : quantityText(p!.level),
     ),
     'sku': TextEditingController(text: p?.sku),
+    'variant': TextEditingController(text: p?.variant),
+    'packSize': TextEditingController(
+      text: p?.packSize == null ? '' : quantityText(p!.packSize!),
+    ),
     'opening': TextEditingController(),
   };
   bool dirty = false, busy = false;
@@ -104,6 +113,20 @@ class _FormState extends ConsumerState<ProductFormScreen> {
     if (key == 'name') {
       return v.length < 2 || v.length > 80 ? 'Use 2–80 characters' : null;
     }
+    if (key == 'variant') {
+      return v.length > 80 ? 'Use at most 80 characters' : null;
+    }
+    if (key == 'packSize') {
+      if (v.isEmpty && packUnit.isEmpty) return null;
+      if (packUnit.isEmpty) return 'Choose a pack unit';
+      final size = quantityInput(v, packUnit);
+      if (size == null || size <= 0) {
+        return packUnit == 'PIECE'
+            ? 'Enter whole pieces above zero'
+            : 'Enter a size above zero, up to 3 decimals';
+      }
+      return null;
+    }
     if (key == 'sku') return v.length > 80 ? 'Use at most 80 characters' : null;
     if (v.isEmpty && key != 'price') return null;
     if (key == 'price' || key == 'cost') {
@@ -128,11 +151,16 @@ class _FormState extends ConsumerState<ProductFormScreen> {
         validator: (_) => validate(key),
         keyboardType: numeric
             ? TextInputType.numberWithOptions(
-                decimal: key == 'price' || key == 'cost' || fractional(unit),
+                decimal:
+                    key == 'packSize' ||
+                    key == 'price' ||
+                    key == 'cost' ||
+                    fractional(unit),
               )
             : TextInputType.text,
         decoration: InputDecoration(
           labelText: title,
+          errorMaxLines: 4,
           border: const OutlineInputBorder(),
           filled: true,
           fillColor: white,
@@ -143,6 +171,10 @@ class _FormState extends ConsumerState<ProductFormScreen> {
       setState(() => error = 'Check the highlighted fields');
       return;
     }
+    if (p == null && category.isEmpty) {
+      setState(() => error = 'Select a category for this product');
+      return;
+    }
     setState(() {
       busy = true;
       error = null;
@@ -150,7 +182,13 @@ class _FormState extends ConsumerState<ProductFormScreen> {
     try {
       await ref.read(productsProvider).save({
         'name': value('name'),
-        'categoryId': category.isEmpty ? null : category,
+        if (category.isNotEmpty) 'categoryId': category,
+        'brandId': brand?.id,
+        'variant': value('variant').isEmpty ? null : value('variant'),
+        'packSize': packUnit.isEmpty
+            ? null
+            : quantityInput(value('packSize'), packUnit),
+        'packUnit': packUnit.isEmpty ? null : packUnit,
         'unit': unit,
         'sellingPricePaisa': rupeesToPaisa(value('price')),
         'costPricePaisa': rupeesToPaisa(value('cost')),
@@ -216,12 +254,11 @@ class _FormState extends ConsumerState<ProductFormScreen> {
                             child: DropdownButton<String>(
                               isDense: true,
                               isExpanded: true,
-                              value: category,
+                              value: category.isEmpty ? null : category,
+                              hint: Text(
+                                p == null ? 'Select category' : 'Uncategorised',
+                              ),
                               items: [
-                                const DropdownMenuItem(
-                                  value: '',
-                                  child: Text('Uncategorised'),
-                                ),
                                 for (final c in cats.value ?? const [])
                                   DropdownMenuItem<String>(
                                     value: c.id,
@@ -243,12 +280,36 @@ class _FormState extends ConsumerState<ProductFormScreen> {
                                   ),
                                 ),
                               ],
-                              onChanged: cats.hasValue ? choose : null,
+                              onChanged: cats.hasValue && !busy ? choose : null,
                             ),
                           ),
                         ),
+                        InkWell(
+                          onTap: busy
+                              ? null
+                              : () async {
+                                  FocusScope.of(context).unfocus();
+                                  final selected = await pickBrand(
+                                    context,
+                                    category: category,
+                                  );
+                                  if (!mounted || selected == null) return;
+                                  brand = selected.id.isEmpty ? null : selected;
+                                  change();
+                                },
+                          child: InputDecorator(
+                            decoration: const InputDecoration(
+                              labelText: 'Brand (optional)',
+                              border: OutlineInputBorder(),
+                              filled: true,
+                              fillColor: white,
+                              suffixIcon: Icon(Icons.expand_more),
+                            ),
+                            child: Text(brand?.label ?? 'No brand'),
+                          ),
+                        ),
                         const Text(
-                          'Unit',
+                          'Selling unit',
                           style: TextStyle(
                             color: navy,
                             fontWeight: FontWeight.bold,
@@ -279,6 +340,37 @@ class _FormState extends ConsumerState<ProductFormScreen> {
                           ),
                         field('alert', 'Low stock alert level'),
                         field('sku', 'Code/barcode (optional)', numeric: false),
+                        field('variant', 'Variant (optional)', numeric: false),
+                        const Text(
+                          'Pack size describes one selling unit. Stock uses the selling unit.',
+                          style: TextStyle(color: muted),
+                        ),
+                        field('packSize', 'Pack size (optional)'),
+                        DropdownButtonFormField<String>(
+                          initialValue: packUnit,
+                          isExpanded: true,
+                          decoration: const InputDecoration(
+                            labelText: 'Pack unit',
+                            filled: true,
+                            fillColor: white,
+                            border: OutlineInputBorder(),
+                          ),
+                          items: [
+                            const DropdownMenuItem(
+                              value: '',
+                              child: Text('None'),
+                            ),
+                            for (final e in packUnits.entries)
+                              DropdownMenuItem(
+                                value: e.key,
+                                child: Text(e.value),
+                              ),
+                          ],
+                          onChanged: (v) {
+                            packUnit = v ?? '';
+                            change();
+                          },
+                        ),
                         if (current == null)
                           field('opening', 'Opening stock')
                         else

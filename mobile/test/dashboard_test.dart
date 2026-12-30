@@ -1,4 +1,11 @@
+import 'package:digital_khata/core/api/api_exception.dart';
+import 'package:digital_khata/features/inventory/data/inventory_repository.dart';
+import 'package:digital_khata/features/inventory/providers/inventory_provider.dart';
+import 'package:digital_khata/features/shopkeeper/data/inventory_dashboard_repository.dart';
+
 import 'fake_products.dart';
+
+import 'package:digital_khata/features/sales/sales.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -20,20 +27,22 @@ import 'package:digital_khata/features/shopkeeper/widgets/week_sales_chart.dart'
 import 'auth_test.dart' show FakeRepo;
 
 class Stub implements DashboardRepository {
-  Stub({this.fail = false});
+  Stub({this.fail = false, this.data = const DashboardData()});
+  final DashboardData data;
   bool fail;
   int calls = 0;
   @override
   Future<DashboardData> load() async {
     calls++;
-    if (fail) throw Exception('offline');
-    return const DashboardData();
+    if (fail) throw const ApiException('Failure', status: 500);
+    return data;
   }
 }
 
 Future<void> openShop(
   WidgetTester tester, {
   Stub? stub,
+  InventoryRepository? inventory,
   double scale = 1,
 }) async {
   tester.view.physicalSize = const Size(360, 640);
@@ -49,7 +58,13 @@ Future<void> openShop(
     ProviderScope(
       overrides: [
         fakeStock,
-        fakeInventory,
+        bookProvider.overrideWith(
+          (ref) async => (shop: 'Test', bills: <Bill>[]),
+        ),
+        if (inventory == null)
+          fakeInventory
+        else
+          inventoryRepositoryProvider.overrideWithValue(inventory),
         emptyCategories,
         repositoryProvider.overrideWithValue(FakeRepo(Role.owner)),
         if (stub != null) dashboardRepositoryProvider.overrideWithValue(stub),
@@ -64,13 +79,85 @@ Future<void> openShop(
   await tester.pumpAndSettle();
 }
 
+class EmptyInventory extends FakeInventory {
+  @override
+  Future<List<LowGroup>> low([Map<String, String> filters = const {}]) async =>
+      [];
+}
+
+class SwitchRepo extends FakeRepo {
+  SwitchRepo() : super(Role.owner);
+  @override
+  Future<User> authenticate(String action, Map<String, String> data) async =>
+      User.fromJson({
+        'role': 'OWNER',
+        'fullName': 'Second',
+        'id': '2',
+        'phone': '9800000000',
+        'status': 'ACTIVE',
+        'store': {'name': 'Second', 'profileCompleted': true},
+      });
+}
+
 void main() {
+  testWidgets('New owner sees zero totals and empty inventory after restore', (
+    tester,
+  ) async {
+    await openShop(tester, inventory: EmptyInventory());
+    expect(find.text('Rs. 0', findRichText: true), findsOneWidget);
+    expect(
+      find.text('0 transactions · 0 customers', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.text('Stock looks fine.'), findsOneWidget);
+    expect(find.text('No sales yet today.'), findsOneWidget);
+    expect(find.text('Try again'), findsNothing);
+  });
+  test('Logout and login discard the first shop inventory', () async {
+    final container = ProviderContainer.test(
+      overrides: [
+        repositoryProvider.overrideWithValue(SwitchRepo()),
+        inventoryRepositoryProvider.overrideWith(
+          (ref) => ref.watch(authProvider).user?.id == '1'
+              ? FakeInventory()
+              : EmptyInventory(),
+        ),
+      ],
+    );
+    final controller = container.read(authProvider.notifier);
+    await controller.restore();
+    final subscription = container.listen(dashboardProvider, (_, _) {});
+    expect((await container.read(dashboardProvider.future)).lowStock, 8);
+    await controller.logout();
+    await controller.login({});
+    final next = await container.read(dashboardProvider.future);
+    expect(next.restock, isEmpty);
+    expect(next.lowStock, 0);
+    subscription.close();
+  });
+  test('Real inventory loads without financial samples', () async {
+    final data = await InventoryDashboardRepository(FakeInventory()).load();
+    expect(
+      [data.today, data.bills, data.customers, data.owed, data.weekTotal],
+      [0, 0, 0, 0, 0],
+    );
+    expect(data.recent, isEmpty);
+    expect(data.collect, isEmpty);
+    expect(data.restock.length, 3);
+  });
   test('Greeting uses the Nepal calendar day at midnight', () {
     expect(nepaliDate(DateTime.utc(2026, 12, 18, 18, 15)), 'Sat, 4 Poush');
     expect(nepaliDate(DateTime.utc(2026, 12, 18, 18, 14)), 'Fri, 3 Poush');
   });
   testWidgets('Missing customer numbers never open a dialer', (tester) async {
-    await openShop(tester);
+    await openShop(
+      tester,
+      stub: Stub(
+        data: const DashboardData(
+          collect: [CollectItem('Bikash Shrestha', 14, 1245000)],
+        ),
+      ),
+    );
     final call = find.byTooltip('Call Bikash Shrestha');
     await tester.ensureVisible(call);
     await tester.pumpAndSettle();
@@ -113,7 +200,7 @@ void main() {
     expect(find.text('Rs. 12'), findsOneWidget);
   });
   for (final scale in [1.0, 2.0]) {
-    testWidgets('Sample dashboard sections and summary at scale $scale', (
+    testWidgets('Inventory dashboard sections and summary at scale $scale', (
       tester,
     ) async {
       await openShop(tester, scale: scale);
@@ -123,15 +210,14 @@ void main() {
         'New sale',
         'Payment',
         'Stock in',
-        'Nabin Adhikari',
+        'No one is late. Nice work.',
         'Order before it runs out',
         'Amul Butter 500g',
         'Order 12',
         'This week',
-        'Best',
-        'Rs. 1,73,800',
+        'No sales yet this week.',
         'Earlier today',
-        'Sunita Thapa',
+        'No sales yet today.',
       ]) {
         expect(find.text(text), findsOneWidget, reason: text);
       }
@@ -143,10 +229,10 @@ void main() {
       );
       expect(
         note.textSpan!.toPlainText().replaceAll('\u00a0', ' '),
-        'People owe you Rs. 1,42,800 in total. Rs. 18,200 of it is late, mostly from 3 customers. 8 items are running low.',
+        'People owe you Rs. 0 in total. 8 items are running low.',
       );
-      expect(find.byTooltip('Call Bikash Shrestha'), findsOneWidget);
-      await tester.ensureVisible(find.text('Sunita Thapa'));
+      expect(find.byTooltip('Call Bikash Shrestha'), findsNothing);
+      await tester.ensureVisible(find.text('No sales yet today.'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
     });
@@ -154,6 +240,8 @@ void main() {
   testWidgets('Retry, empty sections and pull to refresh', (tester) async {
     final stub = Stub(fail: true);
     await openShop(tester, stub: stub);
+    expect(find.textContaining('server could not load'), findsOneWidget);
+    expect(find.text('Stock looks fine.'), findsNothing);
     stub.fail = false;
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
@@ -174,9 +262,9 @@ void main() {
   });
   testWidgets('Five tabs retain the home scroll position', (tester) async {
     await openShop(tester);
-    await tester.ensureVisible(find.text('Sunita Thapa'));
+    await tester.ensureVisible(find.text('No sales yet today.'));
     await tester.pumpAndSettle();
-    final y = tester.getTopLeft(find.text('Sunita Thapa')).dy;
+    final y = tester.getTopLeft(find.text('No sales yet today.')).dy;
     for (final tab in ['Sales', 'Stock', 'Udhaar', 'More', 'Home']) {
       await tester.tap(find.text(tab).last);
       await tester.pumpAndSettle();
@@ -185,9 +273,15 @@ void main() {
       } else if (tab == 'Stock') {
         expect(find.text('Add product'), findsOneWidget);
       } else if (tab != 'Home') {
-        expect(find.text('Coming soon'), findsOneWidget);
+        expect(
+          find.text(tab == 'Sales' ? 'New sale' : 'New credit').hitTestable(),
+          findsOneWidget,
+        );
       }
     }
-    expect(tester.getTopLeft(find.text('Sunita Thapa')).dy, closeTo(y, 1));
+    expect(
+      tester.getTopLeft(find.text('No sales yet today.')).dy,
+      closeTo(y, 1),
+    );
   });
 }

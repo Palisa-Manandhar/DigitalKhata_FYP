@@ -1,3 +1,5 @@
+import '../../products/models/product_display.dart';
+
 String delivery(int days) => days == 0
     ? 'Same day'
     : days == 1
@@ -39,7 +41,7 @@ class SupplierProduct {
   SupplierProduct.fromJson(Map<String, dynamic> j)
     : supplierId = j['supplierId'],
       productId = j['productId'],
-      name = j['name'],
+      name = productDisplayName(j),
       days = j['leadTimeDays'],
       effective = j['effectiveLeadTimeDays'],
       cost = j['lastCostPaisa'],

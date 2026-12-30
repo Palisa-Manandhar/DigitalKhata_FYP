@@ -3,7 +3,7 @@ import '../../purchases/screens/new_purchase_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:digital_khata/core/theme/app_colors.dart';
 
-import 'section_header.dart';
+import 'package:go_router/go_router.dart';
 
 class HomeActions extends StatelessWidget {
   const HomeActions({super.key});
@@ -17,7 +17,7 @@ class HomeActions extends StatelessWidget {
               MaterialPageRoute(builder: (_) => const NewPurchaseScreen()),
             );
           } else {
-            notifyShop(context);
+            context.go('/shopkeeper/udhaar');
           }
         },
         style: OutlinedButton.styleFrom(
@@ -48,7 +48,7 @@ class HomeActions extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.only(bottom: 3),
             child: FilledButton.icon(
-              onPressed: () => notifyShop(context),
+              onPressed: () => context.push('/shop/checkout'),
               style: FilledButton.styleFrom(
                 backgroundColor: teal,
                 elevation: 0,

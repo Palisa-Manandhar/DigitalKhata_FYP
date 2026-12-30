@@ -1,4 +1,6 @@
+import '../../brands/models/brand.dart';
 import '../../suppliers/models/supplier.dart';
+import 'product_display.dart';
 
 const units = {
   'PIECE': 'piece',
@@ -37,6 +39,11 @@ class Product {
           : SupplierProduct.fromJson(j['preferredSupplier']),
       id = j['id'],
       name = j['name'],
+      displayName = productDisplayName(j),
+      brand = j['brand'] == null ? null : Brand.fromJson(j['brand']),
+      variant = j['variant'],
+      packSize = packNumber(j['packSize']),
+      packUnit = j['packUnit'],
       unit = j['unit'],
       category = j['category']?['name'],
       categoryId = j['categoryId'],
@@ -50,6 +57,10 @@ class Product {
       movements = [
         for (final m in j['movements'] ?? []) StockMovement.fromJson(m),
       ];
+  final Brand? brand;
+  final String displayName;
+  final String? variant, packUnit;
+  final num? packSize;
   final SupplierProduct? preferred;
   final String id, name, unit, status;
   final String? category, categoryId, sku;
@@ -58,6 +69,8 @@ class Product {
   final num stock, level;
   final bool active;
   final List<StockMovement> movements;
+  String get classification =>
+      '${category ?? "Uncategorised"} · ${brand?.label ?? "Unbranded"}';
   String get label => units[unit]!;
   String unitFor(num n) => unitLabel(unit, n);
   String amount(num n) => '${quantityText(n)} ${unitFor(n)}';
@@ -65,7 +78,11 @@ class Product {
 
 class StockMovement {
   StockMovement.fromJson(Map<String, dynamic> j)
-    : change = j['change'],
+    : snapshotName = j['productSnapshot'] == null
+          ? null
+          : productDisplayName(j['productSnapshot']),
+      snapshotUnit = j['productSnapshot']?['unit'],
+      change = j['change'],
       balance = j['balanceAfter'],
       date = DateTime.parse(j['createdAt']).toLocal(),
       receipt = j['purchase'] == null
@@ -76,7 +93,7 @@ class StockMovement {
   final num change, balance;
   final DateTime date;
   final String reason;
-  final String? note, receipt;
+  final String? note, receipt, snapshotUnit, snapshotName;
   String get description {
     if (receipt != null) return receipt!;
     if (reason == 'OPENING') return 'Opening stock';
@@ -91,20 +108,23 @@ class ProductFilter {
   const ProductFilter({
     this.search = '',
     this.category = '',
+    this.brand = '',
     this.stock = '',
     this.status = 'ACTIVE',
     this.sort = 'NAME',
   });
-  final String search, category, stock, status, sort;
+  final String search, category, brand, stock, status, sort;
   ProductFilter copy({
     String? search,
     String? category,
+    String? brand,
     String? stock,
     String? status,
     String? sort,
   }) => ProductFilter(
     search: search ?? this.search,
     category: category ?? this.category,
+    brand: brand ?? this.brand,
     stock: stock ?? this.stock,
     status: status ?? this.status,
     sort: sort ?? this.sort,
@@ -112,6 +132,7 @@ class ProductFilter {
   Map<String, String> get query => {
     if (search.isNotEmpty) 'search': search,
     if (category.isNotEmpty) 'categoryId': category,
+    if (brand.isNotEmpty) 'brandId': brand,
     if (stock.isNotEmpty) 'stockStatus': stock,
     'status': status,
     'sort': sort,
@@ -121,11 +142,12 @@ class ProductFilter {
       other is ProductFilter &&
       other.search == search &&
       other.category == category &&
+      other.brand == brand &&
       other.stock == stock &&
       other.status == status &&
       other.sort == sort;
   @override
-  int get hashCode => Object.hash(search, category, stock, status, sort);
+  int get hashCode => Object.hash(search, category, brand, stock, status, sort);
 }
 
 typedef ProductPage = ({List<Product> items, int total});

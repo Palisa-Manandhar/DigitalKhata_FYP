@@ -1,15 +1,19 @@
+import '../../products/models/product_display.dart';
+import '../../sales/sales.dart';
 import '../../../core/api/api_client.dart';
 
 class LowItem {
   LowItem.fromJson(Map<String, dynamic> j)
     : id = j['productId'],
-      name = j['name'],
+      name = productDisplayName(j),
+      classification =
+          '${j["category"]?["name"] ?? "Uncategorised"} · ${j["brand"]?["name"] ?? "Unbranded"}',
       unit = j['unit'],
       stock = j['stockQuantity'],
       onOrder = j['onOrder'],
       suggested = j['suggestedQuantity'],
       days = j['effectiveLeadTimeDays'];
-  final String id, name, unit;
+  final String id, name, unit, classification;
   final num stock, onOrder, suggested;
   final int? days;
 }
@@ -27,12 +31,19 @@ class LowGroup {
 typedef Inventory = ({int active, int low, int out, int incoming, int value});
 
 class InventoryRepository {
+  Future<List<Bill>> sales() async => (await SalesRepository(api).load()).bills;
   InventoryRepository(this.api);
   final ApiClient api;
-  Future<List<LowGroup>> low() async => [
-    for (final j in (await api.request('/inventory/low-stock'))['groups'])
-      LowGroup.fromJson(j),
-  ];
+  Future<List<LowGroup>> low([Map<String, String> filters = const {}]) async =>
+      [
+        for (final j in (await api.request(
+          Uri(
+            path: '/inventory/low-stock',
+            queryParameters: filters.isEmpty ? null : filters,
+          ).toString(),
+        ))['groups'])
+          LowGroup.fromJson(j),
+      ];
   Future<Inventory> summary() async {
     final j = await api.request('/inventory/summary');
     return (

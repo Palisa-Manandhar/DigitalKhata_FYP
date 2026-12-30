@@ -39,22 +39,23 @@ Purchase sample([String status = 'ORDERED']) => Purchase.fromJson({
 
 class StockStub extends FakeInventory {
   @override
-  Future<List<LowGroup>> low() async => [
-    ...await super.low(),
-    LowGroup.fromJson({
-      'supplierName': null,
-      'items': [
-        {
-          'productId': 's',
-          'name': 'Salt',
-          'unit': 'KG',
-          'stockQuantity': 0,
-          'onOrder': 1,
-          'suggestedQuantity': 4,
-        },
-      ],
-    }),
-  ];
+  Future<List<LowGroup>> low([Map<String, String> filters = const {}]) async =>
+      [
+        ...await super.low(),
+        LowGroup.fromJson({
+          'supplierName': null,
+          'items': [
+            {
+              'productId': 's',
+              'name': 'Salt',
+              'unit': 'KG',
+              'stockQuantity': 0,
+              'onOrder': 1,
+              'suggestedQuantity': 4,
+            },
+          ],
+        }),
+      ];
 }
 
 class Repo extends Fake implements PurchaseRepository {

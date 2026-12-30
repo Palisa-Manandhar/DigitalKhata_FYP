@@ -6,6 +6,9 @@ import '../data/inventory_repository.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../products/models/product.dart';
+import '../../products/widgets/filter_sheet.dart';
+import '../../categories/providers/category_provider.dart';
+import '../../brands/providers/brand_provider.dart';
 import '../../products/providers/product_detail_provider.dart';
 import '../../suppliers/widgets/link_product_sheet.dart';
 import '../../suppliers/models/supplier.dart';
@@ -81,17 +84,73 @@ Future<void> choosePreferred(
 }
 
 class LowStockScreen extends ConsumerStatefulWidget {
-  const LowStockScreen({super.key});
+  const LowStockScreen({super.key, this.initial = const ProductFilter()});
+  final ProductFilter initial;
   @override
   ConsumerState<LowStockScreen> createState() => _LowState();
 }
 
 class _LowState extends ConsumerState<LowStockScreen> {
+  late ProductFilter filter = widget.initial;
   final selected = <String>{};
+  void apply(ProductFilter f) => setState(() {
+    filter = f;
+    selected.clear();
+  });
+  Widget filters() {
+    final labels = [
+      if (filter.category.isNotEmpty)
+        ref
+                .watch(categoriesProvider)
+                .value
+                ?.where((c) => c.id == filter.category)
+                .firstOrNull
+                ?.name ??
+            'Selected category',
+      if (filter.brand == 'UNBRANDED')
+        'Unbranded'
+      else if (filter.brand.isNotEmpty)
+        ref.watch(brandProvider(filter.brand)).value?.name ?? 'Selected brand',
+      if (filter.stock.isNotEmpty) stockOptions[filter.stock]!,
+    ];
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Row(
+        children: [
+          TextButton.icon(
+            icon: const Icon(Icons.tune),
+            label: const Text('Filters'),
+            onPressed: busy
+                ? null
+                : () async {
+                    final f = await showModalBottomSheet<ProductFilter>(
+                      context: context,
+                      isScrollControlled: true,
+                      builder: (_) => FilterSheet(filter, restock: true),
+                    );
+                    if (mounted && f != null) apply(f);
+                  },
+          ),
+          Expanded(
+            child: Text(
+              labels.join(' · '),
+              style: const TextStyle(color: tealDark),
+            ),
+          ),
+          if (labels.isNotEmpty)
+            TextButton(
+              onPressed: busy ? null : () => apply(const ProductFilter()),
+              child: const Text('Clear'),
+            ),
+        ],
+      ),
+    );
+  }
+
   bool busy = false;
   @override
   Widget build(BuildContext context) => ref
-      .watch(lowStockProvider)
+      .watch(lowStockProvider(filter))
       .when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => TextButton(
@@ -117,11 +176,14 @@ class _LowState extends ConsumerState<LowStockScreen> {
                   child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
                     children: [
+                      filters(),
                       if (groups.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.all(24),
+                        Padding(
+                          padding: const EdgeInsets.all(24),
                           child: Text(
-                            'Nothing is running low. Stock looks fine.',
+                            filter == const ProductFilter()
+                                ? 'Nothing is running low. Stock looks fine.'
+                                : 'No low-stock products match these filters.',
                           ),
                         ),
                       for (final g in groups) ...[
@@ -172,6 +234,13 @@ class _LowState extends ConsumerState<LowStockScreen> {
                                           style: const TextStyle(
                                             color: navy,
                                             fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        Text(
+                                          p.classification,
+                                          style: const TextStyle(
+                                            color: muted,
+                                            fontSize: 13,
                                           ),
                                         ),
                                         Text(

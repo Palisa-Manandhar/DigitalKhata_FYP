@@ -1,3 +1,4 @@
+import { lowFilters } from "../validators/product.validator.js";
 import { Router } from "express";
 import { z } from "zod";
 import { requireAuth, requireRole } from "../middleware/auth.middleware.js";
@@ -8,7 +9,10 @@ export const purchaseRoutes = Router(),
   inventoryRoutes = Router();
 for (const r of [purchaseRoutes, inventoryRoutes])
   r.use(requireAuth, requireRole("OWNER"), (req, res, next) => {
-    if (r === inventoryRoutes || req.method !== "GET" || req.path !== "/")
+    if (
+      req.method !== "GET" ||
+      req.path !== (r === inventoryRoutes ? "/low-stock" : "/")
+    )
       z.strictObject({}).parse(req.query);
     if (
       ["GET", "DELETE"].includes(req.method) ||
@@ -21,7 +25,9 @@ inventoryRoutes.get("/summary", async (req, res) => {
   res.json(await inventory.summary(res.locals.user.id));
 });
 inventoryRoutes.get("/low-stock", async (req, res) => {
-  res.json(await inventory.lowStock(res.locals.user.id));
+  res.json(
+    await inventory.lowStock(res.locals.user.id, lowFilters.parse(req.query)),
+  );
 });
 const r = purchaseRoutes;
 r.get("/", async (req, res) => {

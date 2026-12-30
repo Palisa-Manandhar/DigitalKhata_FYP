@@ -12,6 +12,7 @@ import '../data/product_repository.dart';
 import 'dart:async';
 
 import '../../categories/providers/category_provider.dart';
+import '../../brands/providers/brand_provider.dart';
 import '../widgets/filter_sheet.dart';
 import '../widgets/product_row.dart';
 import '../../inventory/widgets/inventory_summary.dart';
@@ -22,7 +23,8 @@ import 'product_form_screen.dart';
 import 'product_detail_screen.dart';
 
 class StockScreen extends ConsumerStatefulWidget {
-  const StockScreen({super.key});
+  const StockScreen({super.key, this.brandId});
+  final String? brandId;
   @override
   ConsumerState<StockScreen> createState() => _StockState();
 }
@@ -31,7 +33,10 @@ class _StockState extends ConsumerState<StockScreen> {
   final search = TextEditingController();
   final scroll = ScrollController();
   Timer? timer;
-  ProductFilter filter = const ProductFilter();
+  late final initialFilter = widget.brandId == null
+      ? const ProductFilter()
+      : ProductFilter(brand: widget.brandId!, status: 'ALL');
+  late ProductFilter filter = initialFilter;
   int pages = 1, tab = 0;
   String initialStatus = '';
   void select(String key) {
@@ -41,7 +46,13 @@ class _StockState extends ConsumerState<StockScreen> {
     });
     if (tab == 0) {
       search.clear();
-      apply(ProductFilter(stock: key));
+      apply(
+        ProductFilter(
+          stock: key,
+          category: filter.category,
+          brand: filter.brand,
+        ),
+      );
     }
   }
 
@@ -69,7 +80,9 @@ class _StockState extends ConsumerState<StockScreen> {
   @override
   Widget build(BuildContext context) {
     final cats = ref.watch(categoriesProvider);
-    final summary = ref.watch(inventoryProvider);
+    final summary = widget.brandId == null
+        ? ref.watch(inventoryProvider)
+        : null;
     final items = <Product>[];
     int total = 0;
     Object? failure;
@@ -88,61 +101,67 @@ class _StockState extends ConsumerState<StockScreen> {
       total = result.requireValue.total;
     }
     final more = items.length < total;
-    final filtered = filter != const ProductFilter();
+    final filtered = filter != initialFilter;
     return SafeArea(
       bottom: false,
       child: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text(
-                  'Stock',
-                  style: TextStyle(
-                    color: navy,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 26,
+          if (summary != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Stock',
+                    style: TextStyle(
+                      color: navy,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 26,
+                    ),
                   ),
-                ),
-                SegmentedButton<int>(
-                  showSelectedIcon: false,
-                  style: SegmentedButton.styleFrom(
-                    selectedBackgroundColor: tealDark,
-                    selectedForegroundColor: white,
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                  SegmentedButton<int>(
+                    showSelectedIcon: false,
+                    style: SegmentedButton.styleFrom(
+                      selectedBackgroundColor: tealDark,
+                      selectedForegroundColor: white,
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                    ),
+                    segments: [
+                      for (final e in [
+                        'All stock',
+                        'Running low',
+                        'Purchases',
+                      ].indexed)
+                        ButtonSegment(
+                          value: e.$1,
+                          label: FittedBox(child: Text(e.$2)),
+                        ),
+                    ],
+                    selected: {tab},
+                    onSelectionChanged: (v) => setState(() {
+                      tab = v.first;
+                      initialStatus = '';
+                    }),
                   ),
-                  segments: [
-                    for (final e in [
-                      'All stock',
-                      'Running low',
-                      'Purchases',
-                    ].indexed)
-                      ButtonSegment(
-                        value: e.$1,
-                        label: FittedBox(child: Text(e.$2)),
-                      ),
-                  ],
-                  selected: {tab},
-                  onSelectionChanged: (v) => setState(() {
-                    tab = v.first;
-                    initialStatus = '';
-                  }),
-                ),
-                if (summary.hasValue)
-                  InventorySummary(summary.requireValue, select),
-                if (summary.hasError)
-                  TextButton(
-                    onPressed: () => ref.invalidate(inventoryProvider),
-                    child: const Text('Retry inventory summary'),
-                  ),
-              ],
+                  if (summary.hasValue)
+                    InventorySummary(summary.requireValue, select),
+                  if (summary.hasError)
+                    TextButton(
+                      onPressed: () => ref.invalidate(inventoryProvider),
+                      child: const Text('Retry inventory summary'),
+                    ),
+                ],
+              ),
             ),
-          ),
           Expanded(
             child: tab == 1
-                ? const LowStockScreen()
+                ? LowStockScreen(
+                    initial: ProductFilter(
+                      category: filter.category,
+                      brand: filter.brand,
+                    ),
+                  )
                 : tab == 2
                 ? PurchasesScreen(
                     key: ValueKey(initialStatus),
@@ -151,14 +170,16 @@ class _StockState extends ConsumerState<StockScreen> {
                 : Scaffold(
                     backgroundColor: mint,
                     resizeToAvoidBottomInset: false,
-                    floatingActionButton: FloatingActionButton.extended(
-                      heroTag: 'new-product',
-                      backgroundColor: teal,
-                      foregroundColor: white,
-                      onPressed: () => open(const ProductFormScreen()),
-                      icon: const Icon(Icons.add),
-                      label: const Text('Add product'),
-                    ),
+                    floatingActionButton: widget.brandId != null
+                        ? null
+                        : FloatingActionButton.extended(
+                            heroTag: 'new-product',
+                            backgroundColor: teal,
+                            foregroundColor: white,
+                            onPressed: () => open(const ProductFormScreen()),
+                            icon: const Icon(Icons.add),
+                            label: const Text('Add product'),
+                          ),
                     body: SafeArea(
                       bottom: false,
                       child: RefreshIndicator(
@@ -198,7 +219,8 @@ class _StockState extends ConsumerState<StockScreen> {
                                       controller: search,
                                       decoration: const InputDecoration(
                                         prefixIcon: Icon(Icons.search),
-                                        hintText: 'Search products or code',
+                                        hintText:
+                                            'Name, category, brand or code',
                                         filled: true,
                                         fillColor: white,
                                         border: OutlineInputBorder(),
@@ -211,9 +233,14 @@ class _StockState extends ConsumerState<StockScreen> {
                                         );
                                       },
                                     ),
-                                    Row(
+                                    Wrap(
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
                                       children: [
-                                        Expanded(
+                                        SizedBox(
+                                          width:
+                                              MediaQuery.sizeOf(context).width *
+                                              .38,
                                           child: DropdownButton<String>(
                                             isExpanded: true,
                                             underline: const SizedBox(),
@@ -259,8 +286,11 @@ class _StockState extends ConsumerState<StockScreen> {
                                                 >(
                                                   context: context,
                                                   isScrollControlled: true,
-                                                  builder: (_) =>
-                                                      FilterSheet(filter),
+                                                  builder: (_) => FilterSheet(
+                                                    filter,
+                                                    lockBrand:
+                                                        widget.brandId != null,
+                                                  ),
                                                 );
                                             if (mounted && f != null) apply(f);
                                           },
@@ -269,7 +299,7 @@ class _StockState extends ConsumerState<StockScreen> {
                                           TextButton(
                                             onPressed: () {
                                               search.clear();
-                                              apply(const ProductFilter());
+                                              apply(initialFilter);
                                             },
                                             child: const Text('Clear'),
                                           ),
@@ -284,6 +314,19 @@ class _StockState extends ConsumerState<StockScreen> {
                                     if (filtered)
                                       Text(
                                         [
+                                          if (filter.brand == 'UNBRANDED')
+                                            'Unbranded'
+                                          else if (filter.brand.isNotEmpty &&
+                                              widget.brandId == null)
+                                            ref
+                                                    .watch(
+                                                      brandProvider(
+                                                        filter.brand,
+                                                      ),
+                                                    )
+                                                    .value
+                                                    ?.label ??
+                                                'Brand selected',
                                           if (filter.stock != '')
                                             stockOptions[filter.stock]!,
                                           if (filter.status != 'ACTIVE')
@@ -343,7 +386,9 @@ class _StockState extends ConsumerState<StockScreen> {
                                         ? "Nothing matches '${filter.search}'"
                                         : filtered
                                         ? 'No matching products'
-                                        : 'Add your first product',
+                                        : widget.brandId == null
+                                        ? 'Add your first product'
+                                        : 'No products for this brand',
                                     style: const TextStyle(
                                       color: slate,
                                       fontSize: 17,
